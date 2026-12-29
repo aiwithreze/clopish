@@ -1641,12 +1641,16 @@
   html[data-theme="light"] .ai-chat-form textarea::placeholder{ color:#9a8fc0; }
   html[data-theme="light"] .ai-chat-foot{ background:rgba(124,58,237,.05); color:#8a7fb5; }
 
-  /* ---------- login gate: nothing works before sign-in ---------- */
-  body.auth-locked{ overflow:hidden; }
-  body.auth-locked #homeView, body.auth-locked #appView,
-  body.auth-locked .ai-chat-btn, body.auth-locked .ai-chat-window,
-  body.auth-locked .install-banner, body.auth-locked .snow,
-  body.auth-locked .key-pop{ display:none !important; }
+  /* ---------- login gate: dashboard only ----------
+     The homepage is open to everyone, signed in or not. Sign-in is
+     asked only when someone tries to use the dashboard, upload a
+     video, Make clips or the editor. While the sign-in page is
+     open it covers everything; visibility (not display) keeps the
+     page behind it in place, so Back returns to the same spot. */
+  body.auth-open{ overflow:hidden; }
+  body.auth-open > *:not(#authView){ visibility:hidden !important; }
+  .auth-top-left{ display:flex; align-items:center; gap:18px; min-width:0; }
+  .auth-back{ white-space:nowrap; }
   .auth-view{ z-index:400; }
   .auth-required{ color:#d9c8ff; font-size:.88rem; font-weight:700; white-space:nowrap; }
   html[data-theme="light"] .auth-required{ color:#6d28d9; }
@@ -1682,7 +1686,7 @@
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
 </head>
-<body class="auth-locked">
+<body>
 
 <div class="snow" aria-hidden="true">
   <span class="flake f1"><svg viewBox="0 0 40 40" fill="none" stroke="#c084fc" stroke-width="2.4" stroke-linecap="round"><path d="M20 3v13M20 24v13M3 20h13M24 20h13M8 8l9 9M23 23l9 9M32 8l-9 9M17 23l-9 9"/></svg></span>
@@ -1690,7 +1694,7 @@
   <span class="flake f3"><svg viewBox="0 0 40 40" fill="none" stroke="#b478f7" stroke-width="2.2" stroke-linecap="round"><path d="M20 3v13M20 24v13M3 20h13M24 20h13M8 8l9 9M23 23l9 9M32 8l-9 9M17 23l-9 9"/></svg></span>
 </div>
 
-<div id="homeView" hidden>
+<div id="homeView">
 <nav>
   <div class="nav-in">
     <a class="logo" href="#top">
@@ -1743,7 +1747,7 @@
     <div class="upload-typed"><span id="typed"></span><span class="caret"></span></div>
     <div class="upload-row">
       <span class="upload-plus">+</span>
-      <span class="upload-meta">MP4, MOV, WebM · Click or drop your video</span>
+      <span class="upload-meta" id="uploadMeta">MP4, MOV, WebM · Sign in to upload</span>
       <span class="upload-tag">✦ AI Captions</span>
     </div>
   </div>
@@ -2484,8 +2488,8 @@
             <span class="account-user-ava" id="accountUserInitial" aria-hidden="true">C</span>
             <span><b id="accountUserName">Clopish user</b><span id="accountUserEmail"></span></span>
           </div>
-          <p>Clopish only works after login, so your studio stays yours.
-            Signing out locks the website again on this device.</p>
+          <p>Your dashboard and editor only open after login, so your studio
+            stays yours. Signing out takes you back to the homepage.</p>
           <button class="btn ghost" id="accountSignOut" type="button">Sign out</button>
         </div>
         <div class="app-panel">
@@ -2582,29 +2586,33 @@
   </div>
 </div>
 
-<!-- Sign in / Login gate: Clopish does not open without login.
-     Continue with Google (Supabase) unlocks the homepage, dashboard,
-     editor and chatbot. Email + password works too. -->
-<div class="auth-view" id="authView">
+<!-- Sign in / Login gate: the homepage opens without login; this
+     page is asked only before the dashboard, upload, Make clips or
+     the editor. Continue with Google (Supabase), or email +
+     password / email code. After login the dashboard opens. -->
+<div class="auth-view" id="authView" hidden>
   <div class="auth-top">
+    <span class="auth-top-left">
+    <button class="auth-back" id="authBack" type="button">&larr; Back to home</button>
     <span class="logo">
       <span class="sc" aria-hidden="true">
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.5 8.5 20 20M8.5 15.5 20 4"/></svg>
       </span>
       <span>Clop<em>ish</em></span>
     </span>
+    </span>
     <span class="auth-top-right">
       <button class="theme-toggle" type="button" aria-label="Switch to light mode" aria-pressed="false">
         <svg class="ic-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
         <svg class="ic-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
       </button>
-      <span class="auth-required">Login required to use Clopish</span>
+      <span class="auth-required">Login needed for the dashboard</span>
     </span>
   </div>
   <main class="auth-main">
     <div class="auth-card">
       <h2 id="authTitle" tabindex="-1">Sign in</h2>
-      <p class="auth-sub" id="authSub">Sign in to use Clopish — the homepage, dashboard, editor and AI chat unlock after login.</p>
+      <p class="auth-sub" id="authSub">Sign in to open your dashboard — upload, Make clips and the editor unlock after login.</p>
       <button class="auth-google" id="authGoogle" type="button">
         <svg width="19" height="19" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.3-2.3 4.3-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>
         <span id="authGoogleText">Continue with Google</span>
@@ -2637,7 +2645,7 @@
       <p class="auth-bottom"><span id="authSwitchText">New to Clopish?</span>
         <button id="authSwitch" type="button">Sign up</button></p>
       <p class="auth-demo-note">Your Google password stays with Google — Clopish
-        never sees it. Login is free, and everything unlocks right after.</p>
+        never sees it. Login is free, and your dashboard opens right after.</p>
     </div>
   </main>
 </div>
@@ -3045,7 +3053,10 @@
      project is added there, editor -> loads straight into the editor */
   var pickerContext = "home";
   function openPicker(context){
-    pickerContext = context || "home";
+    context = context || "home";
+    /* upload is dashboard work: sign-in first, dashboard after */
+    if(!requireLogin("upload-" + context)) return;
+    pickerContext = context;
     fileInput.click();
   }
   uploadBox.addEventListener("click", function(){ openPicker("home"); });
@@ -3063,7 +3074,7 @@
   });
   uploadBox.addEventListener("drop", function(e){
     var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
-    if(f) handlePickedFile(f, "home");
+    if(f && requireLogin("upload-home")) handlePickedFile(f, "home");
   });
   fileInput.addEventListener("change", function(){
     var f = fileInput.files && fileInput.files[0];
@@ -5311,6 +5322,7 @@
   }
 
   function showPage(name){
+    if(!requireLogin(name === "studio" ? "editor" : "dashboard")) return;
     document.querySelectorAll("[data-page-panel]").forEach(function(pn){
       pn.classList.toggle("on", pn.dataset.pagePanel === name);
     });
@@ -5324,7 +5336,8 @@
     appMain.scrollTop = 0;
   }
   function openApp(page){
-    if(document.body.classList.contains("auth-locked")) return;
+    /* the dashboard never opens before login */
+    if(!requireLogin(page === "studio" ? "editor" : "dashboard")) return;
     if(appView.hidden){
       homeView.hidden = true;
       appView.hidden = false;
@@ -5334,7 +5347,6 @@
     showPage(page || "clipping");
   }
   function closeApp(){
-    if(document.body.classList.contains("auth-locked")) return;
     if(hasVideo && !vid.paused) vid.pause();
     appView.hidden = true;
     homeView.hidden = false;
@@ -5498,6 +5510,8 @@
   }
 
   function handlePickedFile(file, context){
+    if(!requireLogin(context === "makeclips" ? "makeclips" :
+        context === "editor" ? "editor" : "dashboard")) return;
     if(!isVideoFile(file)){
       if(context === "home"){
         var he = $("heroErr");
@@ -5573,6 +5587,7 @@
   document.querySelectorAll('a[href="#studio"]').forEach(function(a){
     a.addEventListener("click", function(e){
       e.preventDefault();
+      if(!requireLogin("editor")) return;
       goToUploadBox();
     });
   });
@@ -5614,7 +5629,7 @@
   });
   createBox.addEventListener("drop", function(e){
     var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
-    if(f) handlePickedFile(f, "dashboard");
+    if(f && requireLogin("upload-dashboard")) handlePickedFile(f, "dashboard");
   });
   /* Groq key popup, two ways in:
      1. Make clips asks once before it starts — only when Groq is the
@@ -5833,29 +5848,59 @@
   syncThemeToggles();
 
   /* ---------- Sign in / Login gate (Supabase) ----------
-     Clopish does not open without login: the sign-in page is the
-     first thing shown, and the homepage, dashboard, editor and
-     chatbot stay hidden (body.auth-locked) until Supabase confirms
-     a session. Continue with Google is the main way in; email +
-     password and email code work too. The publishable key below is
-     a public key, safe to ship in the page. */
+     The homepage opens for everyone, signed in or not. Sign-in is
+     asked only before dashboard work — opening the dashboard or
+     editor, uploading a video, or Make clips (requireLogin) — and
+     after login the dashboard opens where the visitor was headed.
+     Continue with Google is the main way in; email + password and
+     email code work too. The publishable key below is a public
+     key, safe to ship in the page. */
   var SUPABASE_URL = "https://gkyhdejdxihinnbwwkzj.supabase.co";
   var SUPABASE_KEY = "sb_publishable_OVzULR9ieXzw3xR0dM2AFw_QsUmIVng";
   var supa = null;
   var authUser = null;
   var authBusy = false;
   var authMode = "signin";
+  var authCheckDone = false;   /* first session check finished */
+  var pendingAuthAction = null; /* where to go after login */
+  var authLoginInPage = false; /* email/password login (no redirect) */
+  var AUTH_INTENTS = ["dashboard", "editor", "makeclips",
+    "upload-home", "upload-dashboard", "upload-projects",
+    "upload-editor", "upload-makeclips"];
+  /* Google / email-link login leaves the page and comes back, so
+     the destination is kept for that one return trip. It is only
+     a page name, never user data, and is cleared once used, on
+     Back, and on sign out. */
+  function storeAuthIntent(intent){
+    try{
+      if(intent) window.sessionStorage.setItem("clopish-after-login", intent);
+      else window.sessionStorage.removeItem("clopish-after-login");
+    }catch(err){ /* private mode: login still works, lands on home */ }
+  }
+  function readAuthIntent(){
+    try{
+      var v = window.sessionStorage.getItem("clopish-after-login");
+      return AUTH_INTENTS.indexOf(v) !== -1 ? v : null;
+    }catch(err){ return null; }
+  }
+  /* Dashboard work calls this first: signed in -> carry on;
+     signed out -> sign-in page, then the dashboard opens. */
+  function requireLogin(intent){
+    if(authUser) return true;
+    openAuth("signin", intent || "dashboard");
+    return false;
+  }
   var AUTH_MODES = {
     signin: { title: "Sign in",
-      sub: "Sign in to use Clopish — the homepage, dashboard, editor and AI chat unlock after login.",
+      sub: "Sign in to open your dashboard — upload, Make clips and the editor unlock after login.",
       submit: "Sign In", code: "Sign in with an email code",
       switchText: "New to Clopish?", switchBtn: "Sign up", next: "signup" },
     login: { title: "Login",
-      sub: "Login to use Clopish — the homepage, dashboard, editor and AI chat unlock after login.",
+      sub: "Login to open your dashboard — upload, Make clips and the editor unlock after login.",
       submit: "Login", code: "Login with an email code",
       switchText: "New to Clopish?", switchBtn: "Sign up", next: "signup" },
     signup: { title: "Sign up",
-      sub: "Create your free Clopish account — everything unlocks right after login.",
+      sub: "Create your free Clopish account — your dashboard opens right after login.",
       submit: "Sign Up", code: "Sign up with an email code",
       switchText: "Already have an account?", switchBtn: "Sign in", next: "signin" }
   };
@@ -5915,35 +5960,63 @@
     paintAvatar("sideUserPhoto", "sideUserInitial", photo, initial);
     paintAvatar("accountUserPhoto", "accountUserInitial", photo, initial);
   }
-  function lockSite(message){
+  /* Signed-out state: the homepage stays open for browsing; only
+     the dashboard, upload, Make clips and editor ask for login. */
+  function showLoggedOut(message){
     authUser = null;
-    document.body.classList.add("auth-locked");
-    document.body.classList.add("pop-open");
-    $("authView").hidden = false;
-    homeView.hidden = true;
-    appView.hidden = true;
-    document.body.classList.remove("app-open");
-    var chatWin = $("aiChatWindow");
-    if(chatWin && !chatWin.hidden && $("aiChatClose"))
-      $("aiChatClose").click();
     $("navSignIn").hidden = false;
     $("navLogin").hidden = false;
     $("navUser").hidden = true;
     $("navSignOut").hidden = true;
-    setAuthBusy(false);
-    if(message) authMsg(message);
+    var meta = $("uploadMeta");
+    if(meta) meta.textContent = "MP4, MOV, WebM · Sign in to upload";
+    if(!$("authView").hidden){
+      setAuthBusy(false);
+      if(message) authMsg(message);
+    }
+  }
+  /* After login, land where the visitor was headed. */
+  function continueAfterLogin(intent, inPage){
+    if(intent === "editor" || intent === "upload-editor"){
+      openApp("studio");
+      if(intent === "upload-editor"){
+        if(inPage)
+          window.setTimeout(function(){ openPicker("editor"); }, 350);
+        else
+          setStatus("You are signed in — tap + Choose video to add your video.");
+      }
+      return;
+    }
+    openApp("clipping");
+    if(intent === "makeclips" || intent === "upload-makeclips"){
+      if(projectById(pendingProjectId)) makeClipsFlow();
+      else createNote("✓ You are signed in — upload a video, then tap ✦ Make clips.");
+      return;
+    }
+    if(intent.indexOf("upload") === 0){
+      createNote("✓ You are signed in — tap + Upload to pick your video.");
+      /* email/password login never left the page, so the picker
+         can reopen by itself; after a Google return trip the
+         browser needs a fresh tap, which the note above asks for */
+      if(inPage)
+        window.setTimeout(function(){ openPicker("dashboard"); }, 350);
+    }
   }
   function unlockSite(user){
-    var firstUnlock = homeView.hidden && appView.hidden;
+    /* no verified user, no dashboard — the homepage stays open */
+    if(!user || !user.id){ authCheckDone = true; showLoggedOut(); return; }
     authUser = user;
+    authCheckDone = true;
     paintUser(user);
-    document.body.classList.remove("auth-locked");
+    document.body.classList.remove("auth-open");
     document.body.classList.remove("pop-open");
     $("authView").hidden = true;
     $("navSignIn").hidden = true;
     $("navLogin").hidden = true;
     $("navUser").hidden = false;
     $("navSignOut").hidden = false;
+    var meta = $("uploadMeta");
+    if(meta) meta.textContent = "MP4, MOV, WebM · Click or drop your video";
     $("authPassword").value = "";
     setAuthBusy(false);
     authMsg("");
@@ -5953,23 +6026,47 @@
        window.history && window.history.replaceState)
       window.history.replaceState(null, "",
         window.location.pathname + window.location.search);
-    if(firstUnlock){
-      if(location.hash === "#app" || location.hash === "#dashboard")
-        openApp("clipping");
-      else if(location.hash === "#editor") openApp("studio");
-      else homeView.hidden = false;
-    }
+    var intent = pendingAuthAction || readAuthIntent();
+    pendingAuthAction = null;
+    storeAuthIntent(null);
+    var inPage = authLoginInPage;
+    authLoginInPage = false;
+    if(intent){ continueAfterLogin(intent, inPage); return; }
+    /* plain sign-in from the homepage: stay where they were */
+    if(appView.hidden) homeView.hidden = false;
   }
-  function openAuth(mode){
+  function openAuth(mode, intent){
     if(authUser) return; /* already in — nothing to open */
-    setAuthMode(mode);
+    pendingAuthAction = intent || null;
+    storeAuthIntent(pendingAuthAction);
+    setAuthMode(mode || "signin");
     $("authPassword").value = "";
-    lockSite();
+    var chatWin = $("aiChatWindow");
+    if(chatWin && !chatWin.hidden && $("aiChatClose"))
+      $("aiChatClose").click();
+    $("authView").hidden = false;
+    document.body.classList.add("auth-open");
+    document.body.classList.add("pop-open");
+    /* a session may still be verifying (page just opened): say so
+       instead of letting taps look dead; it continues by itself */
+    if(!authCheckDone) setAuthBusy(true, "Checking login…");
+    else setAuthBusy(false);
     $("authView").scrollTop = 0;
     $("authTitle").focus({ preventScroll: true });
   }
+  function closeAuth(){
+    pendingAuthAction = null;
+    storeAuthIntent(null);
+    $("authView").hidden = true;
+    document.body.classList.remove("auth-open");
+    document.body.classList.remove("pop-open");
+    authMsg("");
+    /* Back always lands on the open homepage when signed out */
+    if(!authUser && !appView.hidden) closeApp();
+  }
   function signInWithGoogle(){
     if(authBusy) return;
+    authLoginInPage = false;
     if(!supa){
       authMsg("Login is still loading — check your internet, then tap Continue with Google again.");
       initSupabase();
@@ -5990,9 +6087,24 @@
       authMsg("Google login could not start — check your internet and try again.");
     });
   }
-  function signOut(){
-    lockSite("You are signed out. Sign in again to use Clopish.");
+  function leaveDashboard(message){
+    pendingAuthAction = null;
+    storeAuthIntent(null);
+    authLoginInPage = false;
+    if(!$("groqKeyPop").hidden) closeGroqKeyPop();
+    $("authView").hidden = true;
+    document.body.classList.remove("auth-open");
+    document.body.classList.remove("pop-open");
+    showLoggedOut();
+    closeApp();
+    var he = $("heroErr");
+    he.textContent = message;
+    he.className = "hero-err show ok";
     window.scrollTo(0, 0);
+  }
+  function signOut(){
+    leaveDashboard("You are signed out. The homepage is open — " +
+      "sign in again to use your dashboard.");
     if(supa) supa.auth.signOut().catch(function(){});
   }
   function initSupabase(){
@@ -6006,31 +6118,79 @@
         sc.crossOrigin = "anonymous";
         sc.onload = function(){ initSupabase(); };
         sc.onerror = function(){
+          authCheckDone = true;
           setAuthBusy(false);
           authMsg("Login could not load — check your internet and refresh the page.");
         };
         document.head.appendChild(sc);
       } else {
+        authCheckDone = true;
         setAuthBusy(false);
         authMsg("Login could not load — check your internet and refresh the page.");
       }
       return false;
     }
     supa = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    /* A session sitting in browser storage is NOT proof of login:
+       ask Supabase's server to verify the token (getUser) before
+       the dashboard can open. No session, an invalid/expired
+       token, or a failed check simply leaves the visitor signed
+       out on the open homepage — dashboard work asks for login. */
+    var verifyingToken = null;
+    function verifySession(session){
+      if(!session || !session.user){
+        if(!authUser){ authCheckDone = true; showLoggedOut(); }
+        return;
+      }
+      if(authUser && authUser.id === session.user.id) return;
+      if(verifyingToken === session.access_token) return;
+      verifyingToken = session.access_token;
+      supa.auth.getUser().then(function(res){
+        verifyingToken = null;
+        var user = res && res.data && res.data.user;
+        if(user && user.id === session.user.id){
+          unlockSite(user);
+        } else {
+          /* token the server does not accept: drop it, stay signed out */
+          supa.auth.signOut({ scope: "local" }).catch(function(){});
+          authCheckDone = true;
+          showLoggedOut("Your login expired — sign in again to open your dashboard.");
+        }
+      }).catch(function(){
+        verifyingToken = null;
+        if(!authUser){
+          authCheckDone = true;
+          showLoggedOut("Could not check your login — check your internet, then tap Continue with Google.");
+        }
+      });
+    }
     supa.auth.onAuthStateChange(function(event, session){
-      if(session && session.user) unlockSite(session.user);
-      else if(event === "SIGNED_OUT") lockSite();
+      if(event === "SIGNED_OUT" || !session || !session.user){
+        authCheckDone = true;
+        if(event === "SIGNED_OUT" && authUser)
+          /* signed out (here or another tab): dashboard closes,
+             homepage stays open */
+          leaveDashboard("You are signed out. The homepage is open — " +
+            "sign in again to use your dashboard.");
+        else if(!authUser) showLoggedOut();
+      } else verifySession(session);
     });
     supa.auth.getSession().then(function(res){
       var session = res && res.data && res.data.session;
-      if(session && session.user) unlockSite(session.user);
-      else if(!authUser) lockSite();
+      if(session && session.user) verifySession(session);
+      else if(!authUser){ authCheckDone = true; showLoggedOut(); }
     }).catch(function(){
-      if(!authUser)
-        lockSite("Could not check your login — check your internet, then tap Continue with Google.");
+      if(!authUser){
+        authCheckDone = true;
+        showLoggedOut("Could not check your login — check your internet, then tap Continue with Google.");
+      }
     });
     return true;
   }
+  $("authBack").addEventListener("click", closeAuth);
+  document.addEventListener("keydown", function(e){
+    if(e.key === "Escape" && !$("authView").hidden && !authBusy) closeAuth();
+  });
   $("navSignIn").addEventListener("click", function(){ openAuth("signin"); });
   $("navLogin").addEventListener("click", function(){ openAuth("login"); });
   $("navSignOut").addEventListener("click", signOut);
@@ -6050,6 +6210,7 @@
       return;
     }
     if(!supa){ authMsg("Login is still loading — try again in a second."); initSupabase(); return; }
+    authLoginInPage = false;
     setAuthBusy(true);
     supa.auth.signInWithOtp({ email: email }).then(function(res){
       setAuthBusy(false);
@@ -6057,7 +6218,7 @@
         authMsg("Could not send the code: " + res.error.message);
       else
         authMsg("Check your email — open the sign-in link we sent to " +
-          email + " and Clopish will unlock.");
+          email + " and your dashboard will open.");
     }).catch(function(){
       setAuthBusy(false);
       authMsg("Could not send the code — check your internet and try again.");
@@ -6077,6 +6238,7 @@
       return;
     }
     if(!supa){ authMsg("Login is still loading — try again in a second."); initSupabase(); return; }
+    authLoginInPage = true;
     setAuthBusy(true);
     authMsg("");
     var request = authMode === "signup"
@@ -6085,6 +6247,7 @@
     request.then(function(res){
       setAuthBusy(false);
       if(res && res.error){
+        authLoginInPage = false;
         authMsg(res.error.message);
         return;
       }
@@ -6094,10 +6257,11 @@
       } else if(authMode === "signup"){
         authMsg("Account created — check your email and open the confirmation link, then sign in.");
       } else {
-        authMsg("Signed in — opening Clopish…");
+        authMsg("Signed in — opening your dashboard…");
       }
       $("authPassword").value = "";
     }).catch(function(){
+      authLoginInPage = false;
       setAuthBusy(false);
       authMsg("Login failed — check your internet and try again.");
     });
@@ -6113,17 +6277,19 @@
     $("authEye").setAttribute("aria-pressed", show ? "true" : "false");
     input.focus();
   });
-  /* a failed Google return leaves its reason in the URL — show it */
+  /* a failed Google return leaves its reason in the URL — show
+     the sign-in page with it, destination kept for the retry */
   (function showAuthUrlError(){
     var raw = (window.location.hash || "") + "&" +
       (window.location.search || "").replace(/^\?/, "");
     var m = raw.match(/error_description=([^&]+)/);
     if(m){
       try{
+        openAuth("signin", readAuthIntent());
         authMsg("Login did not finish: " +
           decodeURIComponent(m[1].replace(/\+/g, " ")) +
           " Please tap Continue with Google and try again.");
-      }catch(err){ /* keep the plain sign-in page */ }
+      }catch(err){ /* homepage stays open */ }
     }
   })();
   setAuthBusy(true, "Checking login…");
@@ -6133,6 +6299,7 @@
      dashboard opens after a video is actually uploaded, not before. */
   $("startClipBtn").addEventListener("click", function(e){
     e.preventDefault();
+    if(!requireLogin("upload-home")) return;
     goToUploadBox();
   });
 
@@ -6141,6 +6308,7 @@
      picking a video carries straight on into Make clips (the
      "makeclips" picker context in handlePickedFile). */
   function makeClipsFlow(){
+    if(!requireLogin("makeclips")) return;
     var p = projectById(pendingProjectId);
     if(p){
       createNote("");
@@ -6268,8 +6436,10 @@
     "add word-by-word AI captions (Groq Large with a free Groq " +
     "key, Google Gemini with a free AI Studio key, or Auto Free " +
     "with no key at all), pick caption " +
-    "styles, and export a 9:16 clip for Shorts and Reels — free " +
-    "after login. Help with anything: clipping, captions, hooks, " +
+    "styles, and export a 9:16 clip for Shorts and Reels. The " +
+    "homepage is open to everyone; the dashboard, upload and " +
+    "editor ask for a free login first, then open right away. " +
+    "Help with anything: clipping, captions, hooks, " +
     "scripts, titles, hashtags, and general questions. Reply in " +
     "the same language and script the user writes in (English, " +
     "Hindi, or Hinglish in Roman script). Be warm and clear, keep " +
@@ -6484,7 +6654,6 @@
     };
   }
   $("aiChatBtn").addEventListener("click", function(){
-    if(document.body.classList.contains("auth-locked")) return;
     if(chatState === "closed" || chatState === "closing") openChat();
     else closeChat();
   });
@@ -6899,7 +7068,7 @@
      site installable (home-screen Clopish icon, full-screen, no
      address bar) and keeps the shell available offline. It tries
      "sw.js" next to this page first — that copy controls the whole
-     site on the live host — and falls back to "data:application/javascript;base64,LyogQ2xvcGlzaCBzZXJ2aWNlIHdvcmtlciDigJQgbWFrZXMgdGhlIHNpdGUgaW5zdGFsbGFibGUgYXMgYW4gYXBwCiAgIChob21lLXNjcmVlbiBpY29uLCBmdWxsLXNjcmVlbiwgbm8gYWRkcmVzcyBiYXIpIGFuZCBrZWVwcyB0aGUKICAgc3R1ZGlvIHNoZWxsIGF2YWlsYWJsZSBvZmZsaW5lLgoKICAgTGl2ZS1zaXRlIG5vdGU6IGZvciB0aGUgaW5zdGFsbCBwcm9tcHQgdGhpcyBmaWxlIHNob3VsZCBhbHNvIHNpdAogICBuZXh0IHRvIGluZGV4Lmh0bWwgYXMgL3N3LmpzIChhIHNlcnZpY2Ugd29ya2VyIGNhbiBvbmx5IGNvbnRyb2wKICAgcGFnZXMgdW5kZXIgaXRzIG93biBmb2xkZXIpLiBUaGUgcGFnZSB0cmllcyAic3cuanMiIGZpcnN0IGFuZAogICBmYWxscyBiYWNrIHRvICJhc3NldHMvc3cuanMiLCBzbyBlaXRoZXIgbG9jYXRpb24gd29ya3MuCgogICBTdHJhdGVneSwgc28gdXBkYXRlcyBhcmUgbmV2ZXIgc3R1Y2sgYmVoaW5kIGEgc3RhbGUgY29weToKICAgLSBwYWdlIG5hdmlnYXRpb25zOiBuZXR3b3JrIGZpcnN0LCBjYWNoZWQgc2hlbGwgb25seSBvZmZsaW5lCiAgIC0gc2FtZS1vcmlnaW4gc3RhdGljIGZpbGVzOiBjYWNoZSBmaXJzdCwgcmVmcmVzaGVkIGluIGJhY2tncm91bmQKICAgLSBldmVyeXRoaW5nIGVsc2UgKGNhcHRpb24gQVBJcywgZm9udHMpOiBzdHJhaWdodCB0byBuZXR3b3JrICAgKi8KdmFyIENBQ0hFID0gImNsb3Bpc2gtdjEiOwp2YXIgU0NPUEUgPSBzZWxmLnJlZ2lzdHJhdGlvbi5zY29wZTsKLyogc2l0ZSByb290ID0gc2NvcGUsIHVubGVzcyB0aGlzIGNvcHkgbGl2ZXMgaW4gYXNzZXRzLyAqLwp2YXIgUk9PVCA9IC9cL2Fzc2V0c1wvJC8udGVzdChTQ09QRSkgPyBTQ09QRS5zbGljZSgwLCAtNykgOiBTQ09QRTsKdmFyIFNIRUxMID0gWwogIFJPT1QsCiAgUk9PVCArICJhc3NldHMvbWFuaWZlc3Qud2VibWFuaWZlc3QiLAogIFJPT1QgKyAiYXNzZXRzL2ljb24tMTkyLnBuZyIsCiAgUk9PVCArICJhc3NldHMvaWNvbi01MTIucG5nIiwKICBST09UICsgImFzc2V0cy9pY29uLW1hc2thYmxlLTUxMi5wbmciLAogIFJPT1QgKyAiYXNzZXRzL2FwcGxlLXRvdWNoLWljb24ucG5nIiwKICBST09UICsgImFzc2V0cy9oZXJvLXBsYW5ldC53ZWJwIgpdOwoKc2VsZi5hZGRFdmVudExpc3RlbmVyKCJpbnN0YWxsIiwgZnVuY3Rpb24gKGV2ZW50KSB7CiAgZXZlbnQud2FpdFVudGlsKAogICAgY2FjaGVzLm9wZW4oQ0FDSEUpLnRoZW4oZnVuY3Rpb24gKGNhY2hlKSB7CiAgICAgIC8qIG9uZSBtaXNzaW5nIGZpbGUgbXVzdCBub3QgYmxvY2sgdGhlIHdob2xlIGluc3RhbGwgKi8KICAgICAgcmV0dXJuIFByb21pc2UuYWxsKFNIRUxMLm1hcChmdW5jdGlvbiAodXJsKSB7CiAgICAgICAgcmV0dXJuIGNhY2hlLmFkZCh1cmwpLmNhdGNoKGZ1bmN0aW9uICgpIHt9KTsKICAgICAgfSkpOwogICAgfSkudGhlbihmdW5jdGlvbiAoKSB7IHJldHVybiBzZWxmLnNraXBXYWl0aW5nKCk7IH0pCiAgKTsKfSk7CgpzZWxmLmFkZEV2ZW50TGlzdGVuZXIoImFjdGl2YXRlIiwgZnVuY3Rpb24gKGV2ZW50KSB7CiAgZXZlbnQud2FpdFVudGlsKAogICAgY2FjaGVzLmtleXMoKS50aGVuKGZ1bmN0aW9uIChuYW1lcykgewogICAgICByZXR1cm4gUHJvbWlzZS5hbGwobmFtZXMubWFwKGZ1bmN0aW9uIChuYW1lKSB7CiAgICAgICAgcmV0dXJuIG5hbWUgPT09IENBQ0hFID8gbnVsbCA6IGNhY2hlcy5kZWxldGUobmFtZSk7CiAgICAgIH0pKTsKICAgIH0pLnRoZW4oZnVuY3Rpb24gKCkgeyByZXR1cm4gc2VsZi5jbGllbnRzLmNsYWltKCk7IH0pCiAgKTsKfSk7CgpzZWxmLmFkZEV2ZW50TGlzdGVuZXIoImZldGNoIiwgZnVuY3Rpb24gKGV2ZW50KSB7CiAgdmFyIHJlcSA9IGV2ZW50LnJlcXVlc3Q7CiAgaWYgKHJlcS5tZXRob2QgIT09ICJHRVQiKSByZXR1cm47CiAgdmFyIHVybDsKICB0cnkgeyB1cmwgPSBuZXcgVVJMKHJlcS51cmwpOyB9IGNhdGNoIChlcnIpIHsgcmV0dXJuOyB9CiAgaWYgKHVybC5vcmlnaW4gIT09IHNlbGYubG9jYXRpb24ub3JpZ2luKSByZXR1cm47CgogIGlmIChyZXEubW9kZSA9PT0gIm5hdmlnYXRlIikgewogICAgZXZlbnQucmVzcG9uZFdpdGgoCiAgICAgIGZldGNoKHJlcSkudGhlbihmdW5jdGlvbiAocmVzKSB7CiAgICAgICAgdmFyIGNvcHkgPSByZXMuY2xvbmUoKTsKICAgICAgICBjYWNoZXMub3BlbihDQUNIRSkudGhlbihmdW5jdGlvbiAoY2FjaGUpIHsKICAgICAgICAgIGNhY2hlLnB1dChST09ULCBjb3B5KTsKICAgICAgICB9KTsKICAgICAgICByZXR1cm4gcmVzOwogICAgICB9KS5jYXRjaChmdW5jdGlvbiAoKSB7CiAgICAgICAgcmV0dXJuIGNhY2hlcy5tYXRjaChST09UKTsKICAgICAgfSkKICAgICk7CiAgICByZXR1cm47CiAgfQoKICBldmVudC5yZXNwb25kV2l0aCgKICAgIGNhY2hlcy5tYXRjaChyZXEpLnRoZW4oZnVuY3Rpb24gKGhpdCkgewogICAgICB2YXIgcmVmcmVzaCA9IGZldGNoKHJlcSkudGhlbihmdW5jdGlvbiAocmVzKSB7CiAgICAgICAgaWYgKHJlcyAmJiByZXMub2spIHsKICAgICAgICAgIHZhciBjb3B5ID0gcmVzLmNsb25lKCk7CiAgICAgICAgICBjYWNoZXMub3BlbihDQUNIRSkudGhlbihmdW5jdGlvbiAoY2FjaGUpIHsKICAgICAgICAgICAgY2FjaGUucHV0KHJlcSwgY29weSk7CiAgICAgICAgICB9KTsKICAgICAgICB9CiAgICAgICAgcmV0dXJuIHJlczsKICAgICAgfSkuY2F0Y2goZnVuY3Rpb24gKCkgeyByZXR1cm4gaGl0OyB9KTsKICAgICAgcmV0dXJuIGhpdCB8fCByZWZyZXNoOwogICAgfSkKICApOwp9KTsK".
+     site on the live host — and falls back to "data:application/javascript;base64,LyogQ2xvcGlzaCBzZXJ2aWNlIHdvcmtlciDigJQgbWFrZXMgdGhlIHNpdGUgaW5zdGFsbGFibGUgYXMgYW4gYXBwCiAgIChob21lLXNjcmVlbiBpY29uLCBmdWxsLXNjcmVlbiwgbm8gYWRkcmVzcyBiYXIpIGFuZCBrZWVwcyB0aGUKICAgc3R1ZGlvIHNoZWxsIGF2YWlsYWJsZSBvZmZsaW5lLgoKICAgTGl2ZS1zaXRlIG5vdGU6IGZvciB0aGUgaW5zdGFsbCBwcm9tcHQgdGhpcyBmaWxlIHNob3VsZCBhbHNvIHNpdAogICBuZXh0IHRvIGluZGV4Lmh0bWwgYXMgL3N3LmpzIChhIHNlcnZpY2Ugd29ya2VyIGNhbiBvbmx5IGNvbnRyb2wKICAgcGFnZXMgdW5kZXIgaXRzIG93biBmb2xkZXIpLiBUaGUgcGFnZSB0cmllcyAic3cuanMiIGZpcnN0IGFuZAogICBmYWxscyBiYWNrIHRvICJhc3NldHMvc3cuanMiLCBzbyBlaXRoZXIgbG9jYXRpb24gd29ya3MuCgogICBTdHJhdGVneSwgc28gdXBkYXRlcyBhcmUgbmV2ZXIgc3R1Y2sgYmVoaW5kIGEgc3RhbGUgY29weToKICAgLSBwYWdlIG5hdmlnYXRpb25zOiBuZXR3b3JrIGZpcnN0LCBjYWNoZWQgc2hlbGwgb25seSBvZmZsaW5lCiAgIC0gc2FtZS1vcmlnaW4gc3RhdGljIGZpbGVzOiBjYWNoZSBmaXJzdCwgcmVmcmVzaGVkIGluIGJhY2tncm91bmQKICAgLSBldmVyeXRoaW5nIGVsc2UgKGNhcHRpb24gQVBJcywgZm9udHMpOiBzdHJhaWdodCB0byBuZXR3b3JrICAgKi8KLyogYnVtcGVkIGZvciB0aGUgbG9naW4tZ2F0ZSBmaXg6IHB1cmdlcyBhbnkgcHJlLWdhdGUgY2FjaGVkIHNoZWxsICovCnZhciBDQUNIRSA9ICJjbG9waXNoLXYyLWxvZ2luLWdhdGUiOwp2YXIgU0NPUEUgPSBzZWxmLnJlZ2lzdHJhdGlvbi5zY29wZTsKLyogc2l0ZSByb290ID0gc2NvcGUsIHVubGVzcyB0aGlzIGNvcHkgbGl2ZXMgaW4gYXNzZXRzLyAqLwp2YXIgUk9PVCA9IC9cL2Fzc2V0c1wvJC8udGVzdChTQ09QRSkgPyBTQ09QRS5zbGljZSgwLCAtNykgOiBTQ09QRTsKdmFyIFNIRUxMID0gWwogIFJPT1QsCiAgUk9PVCArICJhc3NldHMvbWFuaWZlc3Qud2VibWFuaWZlc3QiLAogIFJPT1QgKyAiYXNzZXRzL2ljb24tMTkyLnBuZyIsCiAgUk9PVCArICJhc3NldHMvaWNvbi01MTIucG5nIiwKICBST09UICsgImFzc2V0cy9pY29uLW1hc2thYmxlLTUxMi5wbmciLAogIFJPT1QgKyAiYXNzZXRzL2FwcGxlLXRvdWNoLWljb24ucG5nIiwKICBST09UICsgImFzc2V0cy9oZXJvLXBsYW5ldC53ZWJwIgpdOwoKc2VsZi5hZGRFdmVudExpc3RlbmVyKCJpbnN0YWxsIiwgZnVuY3Rpb24gKGV2ZW50KSB7CiAgZXZlbnQud2FpdFVudGlsKAogICAgY2FjaGVzLm9wZW4oQ0FDSEUpLnRoZW4oZnVuY3Rpb24gKGNhY2hlKSB7CiAgICAgIC8qIG9uZSBtaXNzaW5nIGZpbGUgbXVzdCBub3QgYmxvY2sgdGhlIHdob2xlIGluc3RhbGwgKi8KICAgICAgcmV0dXJuIFByb21pc2UuYWxsKFNIRUxMLm1hcChmdW5jdGlvbiAodXJsKSB7CiAgICAgICAgcmV0dXJuIGNhY2hlLmFkZCh1cmwpLmNhdGNoKGZ1bmN0aW9uICgpIHt9KTsKICAgICAgfSkpOwogICAgfSkudGhlbihmdW5jdGlvbiAoKSB7IHJldHVybiBzZWxmLnNraXBXYWl0aW5nKCk7IH0pCiAgKTsKfSk7CgpzZWxmLmFkZEV2ZW50TGlzdGVuZXIoImFjdGl2YXRlIiwgZnVuY3Rpb24gKGV2ZW50KSB7CiAgZXZlbnQud2FpdFVudGlsKAogICAgY2FjaGVzLmtleXMoKS50aGVuKGZ1bmN0aW9uIChuYW1lcykgewogICAgICByZXR1cm4gUHJvbWlzZS5hbGwobmFtZXMubWFwKGZ1bmN0aW9uIChuYW1lKSB7CiAgICAgICAgcmV0dXJuIG5hbWUgPT09IENBQ0hFID8gbnVsbCA6IGNhY2hlcy5kZWxldGUobmFtZSk7CiAgICAgIH0pKTsKICAgIH0pLnRoZW4oZnVuY3Rpb24gKCkgeyByZXR1cm4gc2VsZi5jbGllbnRzLmNsYWltKCk7IH0pCiAgKTsKfSk7CgpzZWxmLmFkZEV2ZW50TGlzdGVuZXIoImZldGNoIiwgZnVuY3Rpb24gKGV2ZW50KSB7CiAgdmFyIHJlcSA9IGV2ZW50LnJlcXVlc3Q7CiAgaWYgKHJlcS5tZXRob2QgIT09ICJHRVQiKSByZXR1cm47CiAgdmFyIHVybDsKICB0cnkgeyB1cmwgPSBuZXcgVVJMKHJlcS51cmwpOyB9IGNhdGNoIChlcnIpIHsgcmV0dXJuOyB9CiAgaWYgKHVybC5vcmlnaW4gIT09IHNlbGYubG9jYXRpb24ub3JpZ2luKSByZXR1cm47CgogIGlmIChyZXEubW9kZSA9PT0gIm5hdmlnYXRlIikgewogICAgZXZlbnQucmVzcG9uZFdpdGgoCiAgICAgIC8qIG5vLXN0b3JlOiBuZXZlciBsZXQgdGhlIGJyb3dzZXIgSFRUUCBjYWNoZSBoYW5kIGJhY2sgYQogICAgICAgICBzdGFsZSBwcmUtbG9naW4tZ2F0ZSBjb3B5IG9mIHRoZSBwYWdlICovCiAgICAgIGZldGNoKHJlcS51cmwsIHsgY2FjaGU6ICJuby1zdG9yZSIsIGNyZWRlbnRpYWxzOiAic2FtZS1vcmlnaW4iIH0pCiAgICAgIC50aGVuKGZ1bmN0aW9uIChyZXMpIHsKICAgICAgICB2YXIgY29weSA9IHJlcy5jbG9uZSgpOwogICAgICAgIGNhY2hlcy5vcGVuKENBQ0hFKS50aGVuKGZ1bmN0aW9uIChjYWNoZSkgewogICAgICAgICAgY2FjaGUucHV0KFJPT1QsIGNvcHkpOwogICAgICAgIH0pOwogICAgICAgIHJldHVybiByZXM7CiAgICAgIH0pLmNhdGNoKGZ1bmN0aW9uICgpIHsKICAgICAgICByZXR1cm4gY2FjaGVzLm1hdGNoKFJPT1QpOwogICAgICB9KQogICAgKTsKICAgIHJldHVybjsKICB9CgogIGV2ZW50LnJlc3BvbmRXaXRoKAogICAgY2FjaGVzLm1hdGNoKHJlcSkudGhlbihmdW5jdGlvbiAoaGl0KSB7CiAgICAgIHZhciByZWZyZXNoID0gZmV0Y2gocmVxKS50aGVuKGZ1bmN0aW9uIChyZXMpIHsKICAgICAgICBpZiAocmVzICYmIHJlcy5vaykgewogICAgICAgICAgdmFyIGNvcHkgPSByZXMuY2xvbmUoKTsKICAgICAgICAgIGNhY2hlcy5vcGVuKENBQ0hFKS50aGVuKGZ1bmN0aW9uIChjYWNoZSkgewogICAgICAgICAgICBjYWNoZS5wdXQocmVxLCBjb3B5KTsKICAgICAgICAgIH0pOwogICAgICAgIH0KICAgICAgICByZXR1cm4gcmVzOwogICAgICB9KS5jYXRjaChmdW5jdGlvbiAoKSB7IHJldHVybiBoaXQ7IH0pOwogICAgICByZXR1cm4gaGl0IHx8IHJlZnJlc2g7CiAgICB9KQogICk7Cn0pOwo=".
      The install banner + hero button appear only where the browser
      allows installing: Chrome/Edge via beforeinstallprompt, iPhone
      Safari via Add to Home Screen steps. Already installed
@@ -6910,7 +7079,12 @@
       window.addEventListener("load", function(){
         navigator.serviceWorker.register("sw.js")
           .catch(function(){
-            return navigator.serviceWorker.register("data:application/javascript;base64,LyogQ2xvcGlzaCBzZXJ2aWNlIHdvcmtlciDigJQgbWFrZXMgdGhlIHNpdGUgaW5zdGFsbGFibGUgYXMgYW4gYXBwCiAgIChob21lLXNjcmVlbiBpY29uLCBmdWxsLXNjcmVlbiwgbm8gYWRkcmVzcyBiYXIpIGFuZCBrZWVwcyB0aGUKICAgc3R1ZGlvIHNoZWxsIGF2YWlsYWJsZSBvZmZsaW5lLgoKICAgTGl2ZS1zaXRlIG5vdGU6IGZvciB0aGUgaW5zdGFsbCBwcm9tcHQgdGhpcyBmaWxlIHNob3VsZCBhbHNvIHNpdAogICBuZXh0IHRvIGluZGV4Lmh0bWwgYXMgL3N3LmpzIChhIHNlcnZpY2Ugd29ya2VyIGNhbiBvbmx5IGNvbnRyb2wKICAgcGFnZXMgdW5kZXIgaXRzIG93biBmb2xkZXIpLiBUaGUgcGFnZSB0cmllcyAic3cuanMiIGZpcnN0IGFuZAogICBmYWxscyBiYWNrIHRvICJhc3NldHMvc3cuanMiLCBzbyBlaXRoZXIgbG9jYXRpb24gd29ya3MuCgogICBTdHJhdGVneSwgc28gdXBkYXRlcyBhcmUgbmV2ZXIgc3R1Y2sgYmVoaW5kIGEgc3RhbGUgY29weToKICAgLSBwYWdlIG5hdmlnYXRpb25zOiBuZXR3b3JrIGZpcnN0LCBjYWNoZWQgc2hlbGwgb25seSBvZmZsaW5lCiAgIC0gc2FtZS1vcmlnaW4gc3RhdGljIGZpbGVzOiBjYWNoZSBmaXJzdCwgcmVmcmVzaGVkIGluIGJhY2tncm91bmQKICAgLSBldmVyeXRoaW5nIGVsc2UgKGNhcHRpb24gQVBJcywgZm9udHMpOiBzdHJhaWdodCB0byBuZXR3b3JrICAgKi8KdmFyIENBQ0hFID0gImNsb3Bpc2gtdjEiOwp2YXIgU0NPUEUgPSBzZWxmLnJlZ2lzdHJhdGlvbi5zY29wZTsKLyogc2l0ZSByb290ID0gc2NvcGUsIHVubGVzcyB0aGlzIGNvcHkgbGl2ZXMgaW4gYXNzZXRzLyAqLwp2YXIgUk9PVCA9IC9cL2Fzc2V0c1wvJC8udGVzdChTQ09QRSkgPyBTQ09QRS5zbGljZSgwLCAtNykgOiBTQ09QRTsKdmFyIFNIRUxMID0gWwogIFJPT1QsCiAgUk9PVCArICJhc3NldHMvbWFuaWZlc3Qud2VibWFuaWZlc3QiLAogIFJPT1QgKyAiYXNzZXRzL2ljb24tMTkyLnBuZyIsCiAgUk9PVCArICJhc3NldHMvaWNvbi01MTIucG5nIiwKICBST09UICsgImFzc2V0cy9pY29uLW1hc2thYmxlLTUxMi5wbmciLAogIFJPT1QgKyAiYXNzZXRzL2FwcGxlLXRvdWNoLWljb24ucG5nIiwKICBST09UICsgImFzc2V0cy9oZXJvLXBsYW5ldC53ZWJwIgpdOwoKc2VsZi5hZGRFdmVudExpc3RlbmVyKCJpbnN0YWxsIiwgZnVuY3Rpb24gKGV2ZW50KSB7CiAgZXZlbnQud2FpdFVudGlsKAogICAgY2FjaGVzLm9wZW4oQ0FDSEUpLnRoZW4oZnVuY3Rpb24gKGNhY2hlKSB7CiAgICAgIC8qIG9uZSBtaXNzaW5nIGZpbGUgbXVzdCBub3QgYmxvY2sgdGhlIHdob2xlIGluc3RhbGwgKi8KICAgICAgcmV0dXJuIFByb21pc2UuYWxsKFNIRUxMLm1hcChmdW5jdGlvbiAodXJsKSB7CiAgICAgICAgcmV0dXJuIGNhY2hlLmFkZCh1cmwpLmNhdGNoKGZ1bmN0aW9uICgpIHt9KTsKICAgICAgfSkpOwogICAgfSkudGhlbihmdW5jdGlvbiAoKSB7IHJldHVybiBzZWxmLnNraXBXYWl0aW5nKCk7IH0pCiAgKTsKfSk7CgpzZWxmLmFkZEV2ZW50TGlzdGVuZXIoImFjdGl2YXRlIiwgZnVuY3Rpb24gKGV2ZW50KSB7CiAgZXZlbnQud2FpdFVudGlsKAogICAgY2FjaGVzLmtleXMoKS50aGVuKGZ1bmN0aW9uIChuYW1lcykgewogICAgICByZXR1cm4gUHJvbWlzZS5hbGwobmFtZXMubWFwKGZ1bmN0aW9uIChuYW1lKSB7CiAgICAgICAgcmV0dXJuIG5hbWUgPT09IENBQ0hFID8gbnVsbCA6IGNhY2hlcy5kZWxldGUobmFtZSk7CiAgICAgIH0pKTsKICAgIH0pLnRoZW4oZnVuY3Rpb24gKCkgeyByZXR1cm4gc2VsZi5jbGllbnRzLmNsYWltKCk7IH0pCiAgKTsKfSk7CgpzZWxmLmFkZEV2ZW50TGlzdGVuZXIoImZldGNoIiwgZnVuY3Rpb24gKGV2ZW50KSB7CiAgdmFyIHJlcSA9IGV2ZW50LnJlcXVlc3Q7CiAgaWYgKHJlcS5tZXRob2QgIT09ICJHRVQiKSByZXR1cm47CiAgdmFyIHVybDsKICB0cnkgeyB1cmwgPSBuZXcgVVJMKHJlcS51cmwpOyB9IGNhdGNoIChlcnIpIHsgcmV0dXJuOyB9CiAgaWYgKHVybC5vcmlnaW4gIT09IHNlbGYubG9jYXRpb24ub3JpZ2luKSByZXR1cm47CgogIGlmIChyZXEubW9kZSA9PT0gIm5hdmlnYXRlIikgewogICAgZXZlbnQucmVzcG9uZFdpdGgoCiAgICAgIGZldGNoKHJlcSkudGhlbihmdW5jdGlvbiAocmVzKSB7CiAgICAgICAgdmFyIGNvcHkgPSByZXMuY2xvbmUoKTsKICAgICAgICBjYWNoZXMub3BlbihDQUNIRSkudGhlbihmdW5jdGlvbiAoY2FjaGUpIHsKICAgICAgICAgIGNhY2hlLnB1dChST09ULCBjb3B5KTsKICAgICAgICB9KTsKICAgICAgICByZXR1cm4gcmVzOwogICAgICB9KS5jYXRjaChmdW5jdGlvbiAoKSB7CiAgICAgICAgcmV0dXJuIGNhY2hlcy5tYXRjaChST09UKTsKICAgICAgfSkKICAgICk7CiAgICByZXR1cm47CiAgfQoKICBldmVudC5yZXNwb25kV2l0aCgKICAgIGNhY2hlcy5tYXRjaChyZXEpLnRoZW4oZnVuY3Rpb24gKGhpdCkgewogICAgICB2YXIgcmVmcmVzaCA9IGZldGNoKHJlcSkudGhlbihmdW5jdGlvbiAocmVzKSB7CiAgICAgICAgaWYgKHJlcyAmJiByZXMub2spIHsKICAgICAgICAgIHZhciBjb3B5ID0gcmVzLmNsb25lKCk7CiAgICAgICAgICBjYWNoZXMub3BlbihDQUNIRSkudGhlbihmdW5jdGlvbiAoY2FjaGUpIHsKICAgICAgICAgICAgY2FjaGUucHV0KHJlcSwgY29weSk7CiAgICAgICAgICB9KTsKICAgICAgICB9CiAgICAgICAgcmV0dXJuIHJlczsKICAgICAgfSkuY2F0Y2goZnVuY3Rpb24gKCkgeyByZXR1cm4gaGl0OyB9KTsKICAgICAgcmV0dXJuIGhpdCB8fCByZWZyZXNoOwogICAgfSkKICApOwp9KTsK");
+            return navigator.serviceWorker.register("data:application/javascript;base64,LyogQ2xvcGlzaCBzZXJ2aWNlIHdvcmtlciDigJQgbWFrZXMgdGhlIHNpdGUgaW5zdGFsbGFibGUgYXMgYW4gYXBwCiAgIChob21lLXNjcmVlbiBpY29uLCBmdWxsLXNjcmVlbiwgbm8gYWRkcmVzcyBiYXIpIGFuZCBrZWVwcyB0aGUKICAgc3R1ZGlvIHNoZWxsIGF2YWlsYWJsZSBvZmZsaW5lLgoKICAgTGl2ZS1zaXRlIG5vdGU6IGZvciB0aGUgaW5zdGFsbCBwcm9tcHQgdGhpcyBmaWxlIHNob3VsZCBhbHNvIHNpdAogICBuZXh0IHRvIGluZGV4Lmh0bWwgYXMgL3N3LmpzIChhIHNlcnZpY2Ugd29ya2VyIGNhbiBvbmx5IGNvbnRyb2wKICAgcGFnZXMgdW5kZXIgaXRzIG93biBmb2xkZXIpLiBUaGUgcGFnZSB0cmllcyAic3cuanMiIGZpcnN0IGFuZAogICBmYWxscyBiYWNrIHRvICJhc3NldHMvc3cuanMiLCBzbyBlaXRoZXIgbG9jYXRpb24gd29ya3MuCgogICBTdHJhdGVneSwgc28gdXBkYXRlcyBhcmUgbmV2ZXIgc3R1Y2sgYmVoaW5kIGEgc3RhbGUgY29weToKICAgLSBwYWdlIG5hdmlnYXRpb25zOiBuZXR3b3JrIGZpcnN0LCBjYWNoZWQgc2hlbGwgb25seSBvZmZsaW5lCiAgIC0gc2FtZS1vcmlnaW4gc3RhdGljIGZpbGVzOiBjYWNoZSBmaXJzdCwgcmVmcmVzaGVkIGluIGJhY2tncm91bmQKICAgLSBldmVyeXRoaW5nIGVsc2UgKGNhcHRpb24gQVBJcywgZm9udHMpOiBzdHJhaWdodCB0byBuZXR3b3JrICAgKi8KLyogYnVtcGVkIGZvciB0aGUgbG9naW4tZ2F0ZSBmaXg6IHB1cmdlcyBhbnkgcHJlLWdhdGUgY2FjaGVkIHNoZWxsICovCnZhciBDQUNIRSA9ICJjbG9waXNoLXYyLWxvZ2luLWdhdGUiOwp2YXIgU0NPUEUgPSBzZWxmLnJlZ2lzdHJhdGlvbi5zY29wZTsKLyogc2l0ZSByb290ID0gc2NvcGUsIHVubGVzcyB0aGlzIGNvcHkgbGl2ZXMgaW4gYXNzZXRzLyAqLwp2YXIgUk9PVCA9IC9cL2Fzc2V0c1wvJC8udGVzdChTQ09QRSkgPyBTQ09QRS5zbGljZSgwLCAtNykgOiBTQ09QRTsKdmFyIFNIRUxMID0gWwogIFJPT1QsCiAgUk9PVCArICJhc3NldHMvbWFuaWZlc3Qud2VibWFuaWZlc3QiLAogIFJPT1QgKyAiYXNzZXRzL2ljb24tMTkyLnBuZyIsCiAgUk9PVCArICJhc3NldHMvaWNvbi01MTIucG5nIiwKICBST09UICsgImFzc2V0cy9pY29uLW1hc2thYmxlLTUxMi5wbmciLAogIFJPT1QgKyAiYXNzZXRzL2FwcGxlLXRvdWNoLWljb24ucG5nIiwKICBST09UICsgImFzc2V0cy9oZXJvLXBsYW5ldC53ZWJwIgpdOwoKc2VsZi5hZGRFdmVudExpc3RlbmVyKCJpbnN0YWxsIiwgZnVuY3Rpb24gKGV2ZW50KSB7CiAgZXZlbnQud2FpdFVudGlsKAogICAgY2FjaGVzLm9wZW4oQ0FDSEUpLnRoZW4oZnVuY3Rpb24gKGNhY2hlKSB7CiAgICAgIC8qIG9uZSBtaXNzaW5nIGZpbGUgbXVzdCBub3QgYmxvY2sgdGhlIHdob2xlIGluc3RhbGwgKi8KICAgICAgcmV0dXJuIFByb21pc2UuYWxsKFNIRUxMLm1hcChmdW5jdGlvbiAodXJsKSB7CiAgICAgICAgcmV0dXJuIGNhY2hlLmFkZCh1cmwpLmNhdGNoKGZ1bmN0aW9uICgpIHt9KTsKICAgICAgfSkpOwogICAgfSkudGhlbihmdW5jdGlvbiAoKSB7IHJldHVybiBzZWxmLnNraXBXYWl0aW5nKCk7IH0pCiAgKTsKfSk7CgpzZWxmLmFkZEV2ZW50TGlzdGVuZXIoImFjdGl2YXRlIiwgZnVuY3Rpb24gKGV2ZW50KSB7CiAgZXZlbnQud2FpdFVudGlsKAogICAgY2FjaGVzLmtleXMoKS50aGVuKGZ1bmN0aW9uIChuYW1lcykgewogICAgICByZXR1cm4gUHJvbWlzZS5hbGwobmFtZXMubWFwKGZ1bmN0aW9uIChuYW1lKSB7CiAgICAgICAgcmV0dXJuIG5hbWUgPT09IENBQ0hFID8gbnVsbCA6IGNhY2hlcy5kZWxldGUobmFtZSk7CiAgICAgIH0pKTsKICAgIH0pLnRoZW4oZnVuY3Rpb24gKCkgeyByZXR1cm4gc2VsZi5jbGllbnRzLmNsYWltKCk7IH0pCiAgKTsKfSk7CgpzZWxmLmFkZEV2ZW50TGlzdGVuZXIoImZldGNoIiwgZnVuY3Rpb24gKGV2ZW50KSB7CiAgdmFyIHJlcSA9IGV2ZW50LnJlcXVlc3Q7CiAgaWYgKHJlcS5tZXRob2QgIT09ICJHRVQiKSByZXR1cm47CiAgdmFyIHVybDsKICB0cnkgeyB1cmwgPSBuZXcgVVJMKHJlcS51cmwpOyB9IGNhdGNoIChlcnIpIHsgcmV0dXJuOyB9CiAgaWYgKHVybC5vcmlnaW4gIT09IHNlbGYubG9jYXRpb24ub3JpZ2luKSByZXR1cm47CgogIGlmIChyZXEubW9kZSA9PT0gIm5hdmlnYXRlIikgewogICAgZXZlbnQucmVzcG9uZFdpdGgoCiAgICAgIC8qIG5vLXN0b3JlOiBuZXZlciBsZXQgdGhlIGJyb3dzZXIgSFRUUCBjYWNoZSBoYW5kIGJhY2sgYQogICAgICAgICBzdGFsZSBwcmUtbG9naW4tZ2F0ZSBjb3B5IG9mIHRoZSBwYWdlICovCiAgICAgIGZldGNoKHJlcS51cmwsIHsgY2FjaGU6ICJuby1zdG9yZSIsIGNyZWRlbnRpYWxzOiAic2FtZS1vcmlnaW4iIH0pCiAgICAgIC50aGVuKGZ1bmN0aW9uIChyZXMpIHsKICAgICAgICB2YXIgY29weSA9IHJlcy5jbG9uZSgpOwogICAgICAgIGNhY2hlcy5vcGVuKENBQ0hFKS50aGVuKGZ1bmN0aW9uIChjYWNoZSkgewogICAgICAgICAgY2FjaGUucHV0KFJPT1QsIGNvcHkpOwogICAgICAgIH0pOwogICAgICAgIHJldHVybiByZXM7CiAgICAgIH0pLmNhdGNoKGZ1bmN0aW9uICgpIHsKICAgICAgICByZXR1cm4gY2FjaGVzLm1hdGNoKFJPT1QpOwogICAgICB9KQogICAgKTsKICAgIHJldHVybjsKICB9CgogIGV2ZW50LnJlc3BvbmRXaXRoKAogICAgY2FjaGVzLm1hdGNoKHJlcSkudGhlbihmdW5jdGlvbiAoaGl0KSB7CiAgICAgIHZhciByZWZyZXNoID0gZmV0Y2gocmVxKS50aGVuKGZ1bmN0aW9uIChyZXMpIHsKICAgICAgICBpZiAocmVzICYmIHJlcy5vaykgewogICAgICAgICAgdmFyIGNvcHkgPSByZXMuY2xvbmUoKTsKICAgICAgICAgIGNhY2hlcy5vcGVuKENBQ0hFKS50aGVuKGZ1bmN0aW9uIChjYWNoZSkgewogICAgICAgICAgICBjYWNoZS5wdXQocmVxLCBjb3B5KTsKICAgICAgICAgIH0pOwogICAgICAgIH0KICAgICAgICByZXR1cm4gcmVzOwogICAgICB9KS5jYXRjaChmdW5jdGlvbiAoKSB7IHJldHVybiBoaXQ7IH0pOwogICAgICByZXR1cm4gaGl0IHx8IHJlZnJlc2g7CiAgICB9KQogICk7Cn0pOwo=");
+          })
+          .then(function(reg){
+            /* check for a newer worker right away, so an installed
+               copy never keeps serving a stale pre-gate shell */
+            if(reg && reg.update) reg.update().catch(function(){});
           })
           .catch(function(){ /* preview sandbox etc: site still works */ });
       });
