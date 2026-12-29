@@ -550,8 +550,9 @@
             </label>
             <label class="field" for="aiModel">AI MODEL
               <select id="aiModel">
-                <option value="Xenova/whisper-tiny" selected>Fast — Whisper tiny (~45 MB)</option>
-                <option value="Xenova/whisper-base">Better — Whisper base (~80 MB)</option>
+                <option value="Xenova/whisper-tiny">Fast — Whisper tiny (~45 MB)</option>
+                <option value="Xenova/whisper-base" selected>Better — Whisper base (~80 MB)</option>
+                <option value="Xenova/whisper-small">Best — Whisper small (~240 MB, best for Hindi/Hinglish)</option>
               </select>
             </label>
           </div>
@@ -1452,22 +1453,31 @@
       }
       showTranscribing();
       timer = setInterval(showTranscribing, 1000);
-      /* Word timestamps first (best captions). If that comes back empty
-         — it can, depending on model/host — fall back to segment
-         timestamps, then to plain text, so a clip the AI can hear
-         never ends with "could not hear". Language is only sent when
-         the user picked one; on Auto no language/prompt is forced. */
-      var attempts = ["word", true, false];
+      /* Word timestamps first (best captions). Tiny/base often return
+         empty on Hindi/Hinglish when the language is left to
+         auto-detect, so on Auto an empty result retries forced to
+         Hindi, then English. Segment timestamps and plain text are
+         the last fallbacks. Chunking is only sent for clips over
+         30s — on short clips it makes Whisper return nothing.
+         temperature 0 = greedy decoding (most reliable). This
+         library has no no_speech/logprob threshold options. */
+      var attempts = [{ ts:"word", lang: lang === "auto" ? null : lang }];
+      if(lang === "auto"){
+        attempts.push({ ts:"word", lang:"hindi" });
+        attempts.push({ ts:"word", lang:"english" });
+      }
+      attempts.push({ ts:true, lang: lang === "auto" ? "hindi" : lang });
+      attempts.push({ ts:false, lang: lang === "auto" ? "hindi" : lang });
       var list = [];
       for(var t = 0; t < attempts.length && !list.length; t++){
-        var opts = {
-          task: "transcribe",
-          chunk_length_s: 30,
-          stride_length_s: 5,
-          chunk_callback: function(){ doneChunks++; showTranscribing(); }
-        };
-        if(attempts[t]) opts.return_timestamps = attempts[t];
-        if(lang !== "auto") opts.language = lang;
+        var opts = { task: "transcribe", temperature: 0 };
+        if(clipSecs > 30){
+          opts.chunk_length_s = 30;
+          opts.stride_length_s = 5;
+          opts.chunk_callback = function(){ doneChunks++; showTranscribing(); };
+        }
+        if(attempts[t].ts) opts.return_timestamps = attempts[t].ts;
+        if(attempts[t].lang) opts.language = attempts[t].lang;
         try{
           var out = await transcriber(samples.slice(), opts);
           list = normalizeAiWords(out, s, e);
@@ -1480,7 +1490,7 @@
         throw new Error("The AI could not hear clear speech in this clip " +
           "(" + Math.round(samples.length / 16000) + "s of audio, peak " +
           Math.round(peak * 100) + "%). Try picking the spoken language " +
-          "above, use the Better model, or type the captions yourself.");
+          "above, use the Best model, or type the captions yourself.");
       }
       timedWords = list;
       capText.value = list.map(function(w){ return w.text; }).join(" ");
