@@ -8,7 +8,7 @@
 <title>Clopish — Clipping Studio</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Manrope:wght@200..800&family=Anton&family=Bebas+Neue&family=Caveat:wght@700&family=Archivo:wght@800;900&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Manrope:wght@200..800&family=Anton&family=Bebas+Neue&family=Caveat:wght@700&family=Archivo:wght@800;900&family=Bungee&family=Luckiest+Guy&family=Poppins:wght@700;800&display=swap" rel="stylesheet" />
 <style>
   * { box-sizing: border-box; }
   :root{
@@ -220,11 +220,18 @@
   .phone-top .rec{ display:inline-flex; align-items:center; gap:6px; }
   .phone-top .rec i{ width:8px; height:8px; border-radius:50%; background:#fb2c4d; box-shadow:0 0 10px #fb2c4d; }
   .cap-overlay{
-    position:absolute; left:16px; right:16px; bottom:13%; z-index:4; text-align:center;
+    position:absolute; left:50%; top:80%; z-index:4; text-align:center;
+    width:max-content; max-width:calc(100% - 32px);
+    transform:translate(-50%,-50%);
     font-family:"Anton",sans-serif; text-transform:uppercase; line-height:1.18;
-    font-size:var(--cap-size,30px); pointer-events:none;
+    font-size:var(--cap-size,30px);
+    cursor:grab; touch-action:none; user-select:none; -webkit-user-select:none;
+    border-radius:14px; outline:2px dashed transparent; outline-offset:6px;
+    transition:outline-color .15s ease;
   }
-  .cap-overlay.mid{ bottom:44%; }
+  .cap-overlay:hover, .cap-overlay:focus-visible{ outline-color:rgba(216,180,254,.75); }
+  .cap-overlay:focus-visible{ outline-style:solid; }
+  .cap-overlay.dragging{ cursor:grabbing; outline-color:#c084fc; }
   .cap-overlay .w{ color:#fff; text-shadow:2px 2px 0 #000,-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,0 8px 22px rgba(0,0,0,.7);
     padding:0 .12em; border-radius:.22em; transition:background .12s ease, color .12s ease; }
   .cap-overlay .w.on{ background:var(--cap-accent,#a855f7); color:#0d0524; text-shadow:none; }
@@ -521,7 +528,9 @@
             <div class="d-wave" id="demoWave"></div>
           </div>
           <div class="phone-top"><span>CLOPISH STUDIO</span><span class="rec"><i></i>9:16</span></div>
-          <div class="cap-overlay" id="capOverlay"></div>
+          <div class="cap-overlay" id="capOverlay" tabindex="0" role="button"
+               title="Drag to move the caption anywhere"
+               aria-label="Caption preview — drag to move it anywhere, or use arrow keys"></div>
           <div class="phone-progress"><i id="progFill"></i></div>
         </div>
         <p class="phone-hint" id="phoneHint">Demo preview — add a video to see your own clip here.</p>
@@ -557,9 +566,9 @@
           <div class="ai-selects">
             <label class="field" for="aiLang">SPOKEN LANGUAGE
               <select id="aiLang">
-                <option value="auto" selected>Auto-detect (Hindi / Hinglish / English)</option>
+                <option value="english">English</option>
+                <option value="hinglish" selected>Hinglish (Roman letters)</option>
                 <option value="hindi">Hindi</option>
-                <option value="english">English / Roman script</option>
               </select>
             </label>
             <label class="field" for="aiModel">AI MODEL
@@ -589,8 +598,9 @@
             <div class="ai-label" id="aiLabel" aria-live="polite"></div>
           </div>
           <p class="ai-note" id="groqNote"><b>How it works:</b> Groq Whisper Large listens
-            to the clip you trimmed above and writes <b>Hinglish in Roman script</b> —
-            "claude ki limit khatam ho gayi" — with a timestamp for every word, usually
+            to the clip you trimmed above and writes captions in the language you
+            picked — <b>Hinglish in Roman letters only</b> ("claude ki limit khatam
+            ho gayi", no Hindi font), English, or Hindi — timed word by word, usually
             in a few seconds. Only the clip's <b>audio</b> is sent to Groq; your video
             stays on this device. Your key is saved only in this browser and is sent
             only to Groq's API. Pick a browser Whisper model above if you would rather
@@ -617,6 +627,8 @@
           <button class="chip on" type="button" data-pos="bottom">Bottom</button>
           <button class="chip" type="button" data-pos="mid">Middle</button>
         </div>
+        <p class="hint">Tip: drag the caption on the preview to place it anywhere —
+          the exported short keeps it in exactly the same spot.</p>
 
         <div class="actions">
           <button class="btn ghost" id="playBtn" type="button" disabled>▶ Play clip</button>
@@ -655,7 +667,8 @@
           <li>AI auto-captions (Groq Whisper Large + in-browser Whisper)</li>
           <li>Hinglish in Roman script, Hindi &amp; English speech</li>
           <li>Video trimming + 9:16 short export</li>
-          <li>6 bold caption styles</li>
+          <li>9 bold caption styles</li>
+          <li>Drag the caption anywhere — export keeps the spot</li>
           <li>Word-by-word caption highlighting</li>
           <li>.SRT caption file download</li>
           <li>Your video stays on your device (Groq gets clip audio only)</li>
@@ -773,7 +786,10 @@
     { id:"crimson", name:"Crimson Hook",  strip:"Crimson Hook",  accent:"#fb2c4d", font:"Anton",       upper:true,  bg:"linear-gradient(165deg,#be123c,#2b0210 70%)", script:"hook first",    big:"Wait, watch this" },
     { id:"mint",    name:"Crystal Type",  strip:"Crystal Type",  accent:"#2ee6a8", font:"Bebas Neue",  upper:true,  bg:"linear-gradient(165deg,#047857,#02231a 70%)", script:"clean look",    big:"Clean captions" },
     { id:"sky",     name:"Depth Motion",  strip:"Depth Motion",  accent:"#38bdf8", font:"Anton",       upper:true,  bg:"linear-gradient(165deg,#1d4ed8,#050f33 70%)", script:"with depth",    big:"Word by word" },
-    { id:"script",  name:"Studio Script", strip:"Studio Script", accent:"#f9a8d4", font:"Caveat",      upper:false, bg:"linear-gradient(165deg,#9d2c6e,#2b0a1e 70%)", script:"soft style",    big:"Spoken from the heart" }
+    { id:"script",  name:"Studio Script", strip:"Studio Script", accent:"#f9a8d4", font:"Caveat",      upper:false, bg:"linear-gradient(165deg,#9d2c6e,#2b0a1e 70%)", script:"soft style",    big:"Spoken from the heart" },
+    { id:"street",  name:"Street Bold",   strip:"Street Bold",   accent:"#fb923c", font:"Bungee",      upper:true,  bg:"linear-gradient(165deg,#9a3412,#2b1002 70%)", script:"poster energy", big:"Full power mode" },
+    { id:"cartoon", name:"Cartoon Pop",   strip:"Cartoon Pop",   accent:"#a3e635", font:"Luckiest Guy", upper:true, bg:"linear-gradient(165deg,#3f6212,#162b02 70%)", script:"fun and loud",  big:"Wait for the twist" },
+    { id:"minimal", name:"Minimal White", strip:"Minimal White", accent:"#ffffff", font:"Poppins",     upper:false, weight:800, bg:"linear-gradient(165deg,#334155,#0b1120 70%)", script:"clean & calm", big:"Less, but better" }
   ];
   var curStyle = STYLES[0];
   var CHUNK = 5;
@@ -836,6 +852,10 @@
   var aiRunning = false;
   var wordBtns = [];
   var lastCapKey = "";
+  /* Caption centre as fractions of the 9:16 frame (0..1). The preview
+     overlay and the export canvas both read this, so wherever the
+     user drags the caption is exactly where the short puts it. */
+  var capPos = { x: 0.5, y: 0.80 };
 
   function words(){ return capText.value.trim().split(/\s+/).filter(Boolean); }
   function clipLen(){ return Math.max(0.5, parseFloat(endRange.value) - parseFloat(startRange.value)); }
@@ -886,11 +906,14 @@
       var on = (chunkStart + i) === activeIdx;
       return '<span class="w' + (on ? " on" : "") + '">' + escHtml(w) + '</span>';
     }).join(" ");
+    /* a wider chunk must not spill out of the frame at a dragged spot */
+    clampCapPos(); applyCapPos();
   }
 
   function applyStyle(s, scroll){
     curStyle = s;
     overlay.style.fontFamily = '"' + s.font + '", sans-serif';
+    overlay.style.fontWeight = s.weight || 400;
     overlay.style.textTransform = s.upper ? "uppercase" : "none";
     overlay.style.setProperty("--cap-accent", s.accent);
     var btns = styleGrid.querySelectorAll(".style-btn");
@@ -1050,11 +1073,69 @@
     overlay.style.setProperty("--cap-size", this.value + "px");
     $("sizeOut").textContent = this.value;
   });
+  function applyCapPos(){
+    overlay.style.left = (capPos.x * 100) + "%";
+    overlay.style.top = (capPos.y * 100) + "%";
+  }
+  function clampCapPos(){
+    var pw = phone.clientWidth || 340, ph = phone.clientHeight || 604;
+    var hw = Math.min(0.5, (overlay.offsetWidth / 2 + 4) / pw);
+    var hh = Math.min(0.5, (overlay.offsetHeight / 2 + 4) / ph);
+    capPos.x = Math.max(hw, Math.min(1 - hw, capPos.x));
+    capPos.y = Math.max(hh, Math.min(1 - hh, capPos.y));
+  }
+  function markPosChips(){
+    $("posChips").querySelectorAll(".chip").forEach(function(c){
+      var presetY = c.dataset.pos === "mid" ? 0.52 : 0.80;
+      c.classList.toggle("on",
+        Math.abs(capPos.x - 0.5) < 0.01 && Math.abs(capPos.y - presetY) < 0.01);
+    });
+  }
   $("posChips").addEventListener("click", function(e){
     var b = e.target.closest("[data-pos]"); if(!b) return;
-    $("posChips").querySelectorAll(".chip").forEach(function(c){ c.classList.toggle("on", c === b); });
-    overlay.classList.toggle("mid", b.dataset.pos === "mid");
+    capPos.x = 0.5;
+    capPos.y = b.dataset.pos === "mid" ? 0.52 : 0.80;
+    clampCapPos(); applyCapPos(); markPosChips();
   });
+  /* Drag the caption anywhere on the preview (mouse or touch). */
+  var capDrag = null;
+  overlay.addEventListener("pointerdown", function(e){
+    if(!words().length) return;
+    capDrag = { id: e.pointerId, px: e.clientX, py: e.clientY,
+                x: capPos.x, y: capPos.y, moved: false };
+    try{ overlay.setPointerCapture(e.pointerId); }catch(err){ /* older browser */ }
+    overlay.classList.add("dragging");
+    e.preventDefault();
+  });
+  overlay.addEventListener("pointermove", function(e){
+    if(!capDrag || e.pointerId !== capDrag.id) return;
+    var pw = phone.clientWidth || 340, ph = phone.clientHeight || 604;
+    capPos.x = capDrag.x + (e.clientX - capDrag.px) / pw;
+    capPos.y = capDrag.y + (e.clientY - capDrag.py) / ph;
+    if(Math.abs(e.clientX - capDrag.px) + Math.abs(e.clientY - capDrag.py) > 3)
+      capDrag.moved = true;
+    clampCapPos(); applyCapPos();
+  });
+  function endCapDrag(e){
+    if(!capDrag || e.pointerId !== capDrag.id) return;
+    var moved = capDrag.moved;
+    capDrag = null;
+    overlay.classList.remove("dragging");
+    markPosChips();
+    if(moved) setStatus("Caption placed. Export the short and it stays right there.");
+  }
+  overlay.addEventListener("pointerup", endCapDrag);
+  overlay.addEventListener("pointercancel", endCapDrag);
+  overlay.addEventListener("keydown", function(e){
+    var step = e.shiftKey ? 0.05 : 0.015, used = true;
+    if(e.key === "ArrowLeft") capPos.x -= step;
+    else if(e.key === "ArrowRight") capPos.x += step;
+    else if(e.key === "ArrowUp") capPos.y -= step;
+    else if(e.key === "ArrowDown") capPos.y += step;
+    else used = false;
+    if(used){ e.preventDefault(); clampCapPos(); applyCapPos(); markPosChips(); }
+  });
+  applyCapPos();
 
   /* ---------- playback + caption sync ---------- */
   var rafId = null;
@@ -1245,14 +1326,18 @@
     if(lang === "english"){
       form.append("language", "en");
       form.append("prompt", "Transcribe in English, exactly as spoken.");
+    } else if(lang === "hindi"){
+      /* Hindi: Devanagari is fine here, so no Roman prompt. */
+      form.append("language", "hi");
     } else {
-      /* Auto/Hindi: force Hindi and steer the script to Roman
-         Hinglish — without this, Whisper writes Devanagari/Urdu
+      /* Hinglish (default): Hindi speech, but Roman letters only —
+         without this prompt Whisper writes Devanagari/Urdu script
          or translates everything into pure English. */
       form.append("language", "hi");
       form.append("prompt",
-        "Hinglish Roman script me likho. Example: claude ki limit khatam " +
-        "ho gayi, ye 2 free open source tools hain. English words English me rakho.");
+        "Hinglish sirf English (Roman) letters me likho, Devanagari ya " +
+        "Urdu script bilkul nahi. Example: claude ki limit khatam ho gayi, " +
+        "ye 2 free open source tools hain. English words English me rakho.");
     }
     var controller = (typeof AbortController !== "undefined")
       ? new AbortController() : null;
@@ -1550,6 +1635,68 @@
     return aiPipe;
   }
 
+  /* Hinglish captions must be Roman letters only — no Hindi font.
+     Groq is prompted to write Roman, but the browser Whisper models
+     answer Hindi speech in Devanagari, so convert any Devanagari
+     (and drop any Urdu/Arabic script) before the words are shown. */
+  var DEV_CONS = { "क":"k","ख":"kh","ग":"g","घ":"gh","ङ":"ng","च":"ch","छ":"chh",
+    "ज":"j","झ":"jh","ञ":"ny","ट":"t","ठ":"th","ड":"d","ढ":"dh","ण":"n","त":"t",
+    "थ":"th","द":"d","ध":"dh","न":"n","प":"p","फ":"ph","ब":"b","भ":"bh","म":"m",
+    "य":"y","र":"r","ल":"l","व":"w","श":"sh","ष":"sh","स":"s","ह":"h" };
+  var DEV_NUKTA = { "क":"q","ख":"kh","ग":"gh","ज":"z","ड":"d","ढ":"dh","फ":"f" };
+  var DEV_VOWEL = { "अ":"a","आ":"aa","इ":"i","ई":"ee","उ":"u","ऊ":"oo","ऋ":"ri",
+    "ए":"e","ऐ":"ai","ओ":"o","औ":"au","ऑ":"o","ऍ":"e" };
+  var DEV_MATRA = { "ा":"aa","ि":"i","ी":"ee","ु":"u","ू":"oo","ृ":"ri","े":"e",
+    "ै":"ai","ो":"o","ौ":"au","ॉ":"o","ॅ":"e" };
+  function devanagariToRoman(text){
+    var cleaned = String(text).replace(/[\u0600-\u06FF]/g, "");
+    if(!/[\u0900-\u097F]/.test(cleaned)) return cleaned;
+    var out = "", i = 0;
+    function tail(idx){ /* vowel sound after a consonant at text[idx] */
+      var c = cleaned[idx] || "";
+      if(c === "्") return ["", 1];               /* halant kills the "a" */
+      if(DEV_MATRA[c]){
+        var nasal = cleaned[idx + 1];
+        if(nasal === "ं" || nasal === "ँ"){
+          /* में→mein, नहीं→nahin, क्यूँ→kyun */
+          if(c === "े") return ["ein", 2];
+          if(c === "ी") return ["in", 2];
+          if(c === "ू") return ["un", 2];
+        }
+        return [DEV_MATRA[c], 1];
+      }
+      return ["a", 0];
+    }
+    while(i < cleaned.length){
+      var ch = cleaned[i];
+      if(ch === "ज" && cleaned[i + 1] === "्" && cleaned[i + 2] === "ञ"){
+        var gt = tail(i + 3); out += "gy" + gt[0]; i += 3 + gt[1]; continue;
+      }
+      if(DEV_CONS[ch]){
+        var base = DEV_CONS[ch], adv = 1;
+        if(cleaned[i + 1] === "़" && DEV_NUKTA[ch]){ base = DEV_NUKTA[ch]; adv = 2; }
+        var t = tail(i + adv);
+        out += base + t[0]; i += adv + t[1]; continue;
+      }
+      if(DEV_VOWEL[ch]){ out += DEV_VOWEL[ch]; i++; continue; }
+      if(DEV_MATRA[ch]){ out += DEV_MATRA[ch]; i++; continue; }
+      if(ch === "ं" || ch === "ँ"){ out += "n"; i++; continue; }
+      if(ch === "ः"){ out += "h"; i++; continue; }
+      if(ch >= "०" && ch <= "९"){ out += String(ch.charCodeAt(0) - 0x966); i++; continue; }
+      if(ch === "।" || ch === "॥"){ out += "."; i++; continue; }
+      if(ch === "्" || ch === "़" || ch === "‌" || ch === "‍"){ i++; continue; }
+      out += ch; i++;
+    }
+    /* Hinglish spelling touches: gayaa→gaya, gayee→gayi, samajha→samajh */
+    var shortened = /(aa|ee|oo)([.!?,]*)$/.test(out);
+    out = out.replace(/aa([.!?,]*)$/, "a$1")
+             .replace(/ee([.!?,]*)$/, "i$1")
+             .replace(/oo([.!?,]*)$/, "u$1");
+    if(!shortened && out.length >= 4 && /[bcdfghjklmnpqrstvwxz]a$/.test(out) &&
+       !/ya$/.test(out)) out = out.slice(0, -1);
+    return out;
+  }
+
   function normalizeAiWords(out, s, e){
     var list = [];
     ((out && out.chunks) || []).forEach(function(c){
@@ -1673,7 +1820,11 @@
         function showGroq(){
           var secs = Math.round((Date.now() - startedAt) / 1000);
           setAiProgress(null, "Groq Whisper Large is listening… (" + secs +
-            "s) Hinglish comes back in Roman script, timed word by word.");
+            "s) " + (lang === "hinglish"
+              ? "Hinglish comes back in Roman letters only, timed word by word."
+              : lang === "hindi"
+                ? "Hindi captions, timed word by word."
+                : "English captions, timed word by word."));
         }
         showGroq();
         timer = setInterval(showGroq, 1000);
@@ -1694,21 +1845,22 @@
         }
         showTranscribing();
         timer = setInterval(showTranscribing, 1000);
-        /* Word timestamps first (best captions). Tiny/base often return
-           empty on Hindi/Hinglish when the language is left to
-           auto-detect, so on Auto an empty result retries forced to
-           Hindi, then English. Segment timestamps and plain text are
-           the last fallbacks. Chunking is only sent for clips over
-           30s — on short clips it makes Whisper return nothing.
-           temperature 0 = greedy decoding (most reliable). This
-           library has no no_speech/logprob threshold options. */
-        var attempts = [{ ts:"word", lang: lang === "auto" ? null : lang }];
-        if(lang === "auto"){
-          attempts.push({ ts:"word", lang:"hindi" });
-          attempts.push({ ts:"word", lang:"english" });
-        }
-        attempts.push({ ts:true, lang: lang === "auto" ? "hindi" : lang });
-        attempts.push({ ts:false, lang: lang === "auto" ? "hindi" : lang });
+        /* Same 3 language options as Groq. Browser Whisper has no
+           Roman prompt, so Hinglish listens as Hindi and the result
+           is converted to Roman letters afterwards (see
+           devanagariToRoman); Hindi keeps Devanagari, English is
+           forced English. Word timestamps first (best captions);
+           segment timestamps and plain text are the fallbacks.
+           Chunking is only sent for clips over 30s — on short clips
+           it makes Whisper return nothing. temperature 0 = greedy
+           decoding (most reliable). This library has no
+           no_speech/logprob threshold options. */
+        var whisperLang = lang === "english" ? "english" : "hindi";
+        var attempts = [
+          { ts:"word", lang: whisperLang },
+          { ts:true,   lang: whisperLang },
+          { ts:false,  lang: whisperLang }
+        ];
         var list = [];
         for(var t = 0; t < attempts.length && !list.length; t++){
           var opts = { task: "transcribe", temperature: 0 };
@@ -1728,6 +1880,13 @@
         }
       }
       clearInterval(timer); timer = null;
+      if(lang === "hinglish"){
+        /* Roman letters only — convert any Hindi script the engine
+           returned so no Devanagari/Urdu font ever reaches captions. */
+        list = list.map(function(w){
+          w.text = devanagariToRoman(w.text); return w;
+        }).filter(function(w){ return w.text.trim(); });
+      }
       if(!list.length){
         throw new Error("The AI could not hear clear speech in this clip " +
           "(" + Math.round(samples.length / 16000) + "s of audio, peak " +
@@ -1820,7 +1979,8 @@
     var s = parseFloat(startRange.value), e = parseFloat(endRange.value);
     var ws = words();
     var capPx = parseInt($("sizeRange").value, 10) * 2;
-    var midPos = overlay.classList.contains("mid");
+    /* same centre the user dragged the caption to on the preview */
+    var capCX = capPos.x, capCY = capPos.y;
 
     function draw(){
       /* cover-crop the video into 9:16 */
@@ -1836,7 +1996,7 @@
         var anchor = Math.min(Math.max(idx, 0), ws.length - 1);
         var chunkStart = Math.floor(anchor / CHUNK) * CHUNK;
         var chunk = ws.slice(chunkStart, chunkStart + CHUNK);
-        ctx.font = capPx + 'px "' + curStyle.font + '", sans-serif';
+        ctx.font = (curStyle.weight || 400) + " " + capPx + 'px "' + curStyle.font + '", sans-serif';
         ctx.textBaseline = "middle";
         /* break the words into lines */
         var lines = [[]], lineW = 0, spaceW = ctx.measureText(" ").width;
@@ -1850,11 +2010,19 @@
           lineW += ww + spaceW;
         });
         var lineH = capPx * 1.22;
-        var baseY = midPos ? H * 0.52 : H * 0.80;
-        var y0 = baseY - (lines.length - 1) * lineH / 2;
+        var blockH = (lines.length - 1) * lineH;
+        var y0 = capCY * H - blockH / 2;
+        y0 = Math.max(capPx * 0.62, Math.min(H - blockH - capPx * 0.62, y0));
+        var lineTotals = lines.map(function(line){
+          return line.reduce(function(a, x){ return a + x.w; }, 0) +
+            spaceW * (line.length - 1);
+        });
+        var widest = Math.max.apply(null, lineTotals.concat([0]));
+        var centerX = Math.max(widest / 2 + 6,
+          Math.min(W - widest / 2 - 6, capCX * W));
         lines.forEach(function(line, li){
-          var total = line.reduce(function(a, x){ return a + x.w; }, 0) + spaceW * (line.length - 1);
-          var x = (W - total) / 2, y = y0 + li * lineH;
+          var total = lineTotals[li];
+          var x = centerX - total / 2, y = y0 + li * lineH;
           line.forEach(function(item){
             if(item.on){
               ctx.fillStyle = curStyle.accent;
