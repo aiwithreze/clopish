@@ -1038,7 +1038,7 @@
   .key-pop-skip:focus-visible{ outline:3px solid #f9a8d4; outline-offset:3px; }
   body.pop-open{ overflow:hidden; }
 
-  /* ---------- Sign in / Login page (accounts coming soon, demo form) ---------- */
+  /* ---------- Sign in / Login page (Google only) ---------- */
   .auth-view{ position:fixed; inset:0; z-index:200; overflow-y:auto;
     background:
       radial-gradient(820px 460px at 50% -10%, rgba(124,58,237,.20), transparent 65%),
@@ -1060,46 +1060,10 @@
     color:var(--txt); font-size:.96rem; font-weight:600;
     transition:border-color .18s ease, background .18s ease; }
   .auth-google:hover{ border-color:var(--pur2); background:rgba(255,255,255,.07); }
-  .auth-or{ display:flex; align-items:center; gap:14px; margin:22px 0;
-    color:var(--mut); font-size:.85rem; }
-  .auth-or::before,.auth-or::after{ content:""; flex:1; height:1px;
-    background:rgba(168,130,255,.22); }
-  .auth-fields{ display:grid; gap:16px; }
-  .auth-label{ display:grid; gap:8px; font-size:.9rem; font-weight:600; color:#ece7ff; }
-  .auth-label input{ width:100%; min-height:52px; border-radius:12px; padding:0 16px;
-    background:rgba(255,255,255,.03); border:1px solid rgba(168,130,255,.28);
-    color:#fff; font-family:inherit; font-size:.96rem; }
-  .auth-label input::placeholder{ color:#7e76a0; }
-  .auth-label input:focus{ outline:2px solid #8b5cf6; border-color:transparent; }
-  .auth-pass-wrap{ position:relative; }
-  .auth-pass-wrap input{ padding-right:52px; }
-  .auth-eye{ position:absolute; right:6px; top:50%; transform:translateY(-50%);
-    width:40px; height:40px; min-height:0; padding:0; display:grid; place-items:center;
-    background:none; border:0; border-radius:10px; color:var(--mut); }
-  .auth-eye:hover{ color:#fff; }
-  .auth-eye svg{ width:20px; height:20px; }
-  .auth-eye svg[hidden]{ display:none; }
-  .auth-code-link{ justify-self:start; padding:2px 0; min-height:0;
-    background:none; border:0; color:#d9c8ff; font-size:.9rem; font-weight:600; }
-  .auth-code-link:hover{ color:#fff; text-decoration:underline; text-underline-offset:3px; }
-  .auth-terms{ display:flex; gap:10px; align-items:flex-start; margin-top:4px;
-    color:var(--mut); font-size:.92rem; line-height:1.5; cursor:pointer; }
-  .auth-terms input{ width:18px; height:18px; margin:2px 0 0; flex:0 0 18px;
-    accent-color:#a855f7; cursor:pointer; }
-  .auth-terms b{ color:#c4b5fd; font-weight:600; }
-  .auth-submit{ width:100%; min-height:54px; margin-top:6px; border:0; border-radius:12px;
-    background:linear-gradient(120deg,#cdbcf5,#a78bfa); color:#241243;
-    font-size:1rem; font-weight:700; box-shadow:0 12px 32px rgba(147,51,234,.35);
-    transition:filter .18s ease, transform .18s ease; }
-  .auth-submit:hover{ filter:brightness(1.07); transform:translateY(-1px); }
   .auth-msg{ display:none; color:#ddd6fe; font-size:.9rem; line-height:1.6;
     margin:16px 0 0; padding:12px 14px; border-radius:12px;
     border:1px solid rgba(192,132,252,.45); background:rgba(124,58,237,.16); }
   .auth-msg.show{ display:block; }
-  .auth-bottom{ text-align:center; color:var(--mut); font-size:.93rem; margin:22px 0 0; }
-  .auth-bottom button{ background:none; border:0; padding:6px 2px; min-height:0;
-    color:var(--pur2); font-size:.93rem; font-weight:800; }
-  .auth-bottom button:hover{ color:#fff; }
   .auth-demo-note{ text-align:center; color:#8f86ad; font-size:.78rem;
     line-height:1.55; margin:14px 0 0; }
   @media (max-width:620px){
@@ -1383,20 +1347,8 @@
   html[data-theme="light"] .auth-google{ background:#fff;
     border-color:rgba(124,58,237,.3); color:var(--txt); }
   html[data-theme="light"] .auth-google:hover{ border-color:#a855f7; background:#f6f2ff; }
-  html[data-theme="light"] .auth-or::before,
-  html[data-theme="light"] .auth-or::after{ background:rgba(124,58,237,.2); }
-  html[data-theme="light"] .auth-label{ color:var(--txt); }
-  html[data-theme="light"] .auth-label input{ background:#fff; color:var(--txt);
-    border-color:rgba(124,58,237,.3); }
-  html[data-theme="light"] .auth-label input::placeholder{ color:#9a8fc0; }
-  html[data-theme="light"] .auth-eye:hover{ color:var(--txt); }
-  html[data-theme="light"] .auth-code-link{ color:#6d28d9; }
-  html[data-theme="light"] .auth-code-link:hover{ color:var(--txt); }
-  html[data-theme="light"] .auth-terms b{ color:#7c3aed; }
   html[data-theme="light"] .auth-msg{ color:#4c1d95;
     background:rgba(124,58,237,.09); border-color:rgba(124,58,237,.4); }
-  html[data-theme="light"] .auth-bottom button{ color:#7c3aed; }
-  html[data-theme="light"] .auth-bottom button:hover{ color:var(--txt); }
   html[data-theme="light"] .auth-demo-note{ color:#8a7fb5; }
 
   /* ---------- AI chatbot (free engines default, Groq optional) ---------- */
@@ -1654,7 +1606,7 @@
   .auth-view{ z-index:400; }
   .auth-required{ color:#d9c8ff; font-size:.88rem; font-weight:700; white-space:nowrap; }
   html[data-theme="light"] .auth-required{ color:#6d28d9; }
-  .auth-google[disabled], .auth-submit[disabled]{ opacity:.55; cursor:wait; transform:none; }
+  .auth-google[disabled]{ opacity:.55; cursor:wait; transform:none; }
   .nav-auth [hidden]{ display:none !important; }
   .nav-user{ display:flex; align-items:center; gap:9px; min-width:0; }
   .nav-user img, .nav-user-ava{ width:38px; height:38px; flex:0 0 38px; border-radius:50%;
@@ -2588,8 +2540,9 @@
 
 <!-- Sign in / Login gate: the homepage opens without login; this
      page is asked only before the dashboard, upload, Make clips or
-     the editor. Continue with Google (Supabase), or email +
-     password / email code. After login the dashboard opens. -->
+     the editor. Continue with Google (Supabase) is the only way
+     in — no email/password, email code or sign up, so temp mail
+     cannot be used. After login the dashboard opens. -->
 <div class="auth-view" id="authView" hidden>
   <div class="auth-top">
     <span class="auth-top-left">
@@ -2617,35 +2570,10 @@
         <svg width="19" height="19" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.3-2.3 4.3-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>
         <span id="authGoogleText">Continue with Google</span>
       </button>
-      <div class="auth-or" aria-hidden="true">or</div>
-      <form id="authForm" class="auth-fields" novalidate>
-        <label class="auth-label" for="authEmail">Email
-          <input id="authEmail" type="email" placeholder="you@example.com"
-                 autocomplete="email" spellcheck="false" />
-        </label>
-        <label class="auth-label" for="authPassword">Password
-          <span class="auth-pass-wrap">
-            <input id="authPassword" type="password" placeholder="Enter your password"
-                   autocomplete="current-password" />
-            <button class="auth-eye" id="authEye" type="button"
-                    aria-label="Show password" aria-pressed="false">
-              <svg id="authEyeOpen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
-              <svg id="authEyeShut" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><path d="M9.9 4.24A9.5 9.5 0 0 1 12 4c6.5 0 10 8 10 8a18.5 18.5 0 0 1-2.16 3.19M6.61 6.61A13.5 13.5 0 0 0 2 12s3.5 8 10 8a9.7 9.7 0 0 0 5.39-1.61"/><path d="m2 2 20 20"/><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/></svg>
-            </button>
-          </span>
-        </label>
-        <button class="auth-code-link" id="authCodeLink" type="button">Sign in with an email code</button>
-        <label class="auth-terms" for="authTerms">
-          <input id="authTerms" type="checkbox" />
-          <span>I agree to the <b>Terms</b> and <b>Privacy Policy</b>.</span>
-        </label>
-        <button class="auth-submit" id="authSubmit" type="submit">Sign In</button>
-      </form>
       <p class="auth-msg" id="authMsg" aria-live="polite"></p>
-      <p class="auth-bottom"><span id="authSwitchText">New to Clopish?</span>
-        <button id="authSwitch" type="button">Sign up</button></p>
       <p class="auth-demo-note">Your Google password stays with Google — Clopish
-        never sees it. Login is free, and your dashboard opens right after.</p>
+        never sees it. Login is free, and your dashboard opens right after.
+        By continuing, you agree to the Terms and Privacy Policy.</p>
     </div>
   </main>
 </div>
@@ -5852,8 +5780,9 @@
      asked only before dashboard work — opening the dashboard or
      editor, uploading a video, or Make clips (requireLogin) — and
      after login the dashboard opens where the visitor was headed.
-     Continue with Google is the main way in; email + password and
-     email code work too. The publishable key below is a public
+     Continue with Google is the only way in — no email/password,
+     email code or sign up, so temp mail cannot be used. The
+     publishable key below is a public
      key, safe to ship in the page. */
   var SUPABASE_URL = "https://gkyhdejdxihinnbwwkzj.supabase.co";
   var SUPABASE_KEY = "sb_publishable_OVzULR9ieXzw3xR0dM2AFw_QsUmIVng";
@@ -5863,11 +5792,10 @@
   var authMode = "signin";
   var authCheckDone = false;   /* first session check finished */
   var pendingAuthAction = null; /* where to go after login */
-  var authLoginInPage = false; /* email/password login (no redirect) */
   var AUTH_INTENTS = ["dashboard", "editor", "makeclips",
     "upload-home", "upload-dashboard", "upload-projects",
     "upload-editor", "upload-makeclips"];
-  /* Google / email-link login leaves the page and comes back, so
+  /* Google login leaves the page and comes back, so
      the destination is kept for that one return trip. It is only
      a page name, never user data, and is cleared once used, on
      Back, and on sign out. */
@@ -5892,17 +5820,9 @@
   }
   var AUTH_MODES = {
     signin: { title: "Sign in",
-      sub: "Sign in to open your dashboard — upload, Make clips and the editor unlock after login.",
-      submit: "Sign In", code: "Sign in with an email code",
-      switchText: "New to Clopish?", switchBtn: "Sign up", next: "signup" },
+      sub: "Sign in with Google to open your dashboard — upload, Make clips and the editor unlock after login." },
     login: { title: "Login",
-      sub: "Login to open your dashboard — upload, Make clips and the editor unlock after login.",
-      submit: "Login", code: "Login with an email code",
-      switchText: "New to Clopish?", switchBtn: "Sign up", next: "signup" },
-    signup: { title: "Sign up",
-      sub: "Create your free Clopish account — your dashboard opens right after login.",
-      submit: "Sign Up", code: "Sign up with an email code",
-      switchText: "Already have an account?", switchBtn: "Sign in", next: "signin" }
+      sub: "Login with Google to open your dashboard — upload, Make clips and the editor unlock after login." }
   };
   function authMsg(text){
     var msg = $("authMsg");
@@ -5912,8 +5832,6 @@
   function setAuthBusy(busy, googleText){
     authBusy = !!busy;
     $("authGoogle").disabled = authBusy;
-    $("authSubmit").disabled = authBusy;
-    $("authCodeLink").disabled = authBusy;
     $("authGoogleText").textContent =
       googleText || "Continue with Google";
   }
@@ -5922,12 +5840,6 @@
     var m = AUTH_MODES[mode];
     $("authTitle").textContent = m.title;
     $("authSub").textContent = m.sub;
-    $("authSubmit").textContent = m.submit;
-    $("authCodeLink").textContent = m.code;
-    $("authSwitchText").textContent = m.switchText;
-    $("authSwitch").textContent = m.switchBtn;
-    $("authPassword").setAttribute("autocomplete",
-      mode === "signup" ? "new-password" : "current-password");
     authMsg("");
   }
   function paintAvatar(imgId, initialId, photo, initial){
@@ -5976,15 +5888,11 @@
     }
   }
   /* After login, land where the visitor was headed. */
-  function continueAfterLogin(intent, inPage){
+  function continueAfterLogin(intent){
     if(intent === "editor" || intent === "upload-editor"){
       openApp("studio");
-      if(intent === "upload-editor"){
-        if(inPage)
-          window.setTimeout(function(){ openPicker("editor"); }, 350);
-        else
-          setStatus("You are signed in — tap + Choose video to add your video.");
-      }
+      if(intent === "upload-editor")
+        setStatus("You are signed in — tap + Choose video to add your video.");
       return;
     }
     openApp("clipping");
@@ -5995,11 +5903,6 @@
     }
     if(intent.indexOf("upload") === 0){
       createNote("✓ You are signed in — tap + Upload to pick your video.");
-      /* email/password login never left the page, so the picker
-         can reopen by itself; after a Google return trip the
-         browser needs a fresh tap, which the note above asks for */
-      if(inPage)
-        window.setTimeout(function(){ openPicker("dashboard"); }, 350);
     }
   }
   function unlockSite(user){
@@ -6017,7 +5920,6 @@
     $("navSignOut").hidden = false;
     var meta = $("uploadMeta");
     if(meta) meta.textContent = "MP4, MOV, WebM · Click or drop your video";
-    $("authPassword").value = "";
     setAuthBusy(false);
     authMsg("");
     /* drop the one-time login tokens Google/Supabase left in the URL */
@@ -6029,9 +5931,7 @@
     var intent = pendingAuthAction || readAuthIntent();
     pendingAuthAction = null;
     storeAuthIntent(null);
-    var inPage = authLoginInPage;
-    authLoginInPage = false;
-    if(intent){ continueAfterLogin(intent, inPage); return; }
+    if(intent){ continueAfterLogin(intent); return; }
     /* plain sign-in from the homepage: stay where they were */
     if(appView.hidden) homeView.hidden = false;
   }
@@ -6040,7 +5940,6 @@
     pendingAuthAction = intent || null;
     storeAuthIntent(pendingAuthAction);
     setAuthMode(mode || "signin");
-    $("authPassword").value = "";
     var chatWin = $("aiChatWindow");
     if(chatWin && !chatWin.hidden && $("aiChatClose"))
       $("aiChatClose").click();
@@ -6066,7 +5965,6 @@
   }
   function signInWithGoogle(){
     if(authBusy) return;
-    authLoginInPage = false;
     if(!supa){
       authMsg("Login is still loading — check your internet, then tap Continue with Google again.");
       initSupabase();
@@ -6074,7 +5972,13 @@
     }
     setAuthBusy(true, "Opening Google…");
     authMsg("");
-    supa.auth.signInWithOAuth({ provider: "google" }).then(function(res){
+    /* redirectTo must name the Clopish page itself: without it
+       Supabase sends the visitor back to its Site URL, which is
+       the aiwithreze.github.io root (the ai with reze website),
+       not /clopish/. A bare origin would do the same. */
+    supa.auth.signInWithOAuth({ provider: "google",
+      options: { redirectTo: "https://aiwithreze.github.io/clopish/" }
+    }).then(function(res){
       if(res && res.error){
         setAuthBusy(false);
         authMsg("Google login could not start: " + res.error.message +
@@ -6090,7 +5994,6 @@
   function leaveDashboard(message){
     pendingAuthAction = null;
     storeAuthIntent(null);
-    authLoginInPage = false;
     if(!$("groqKeyPop").hidden) closeGroqKeyPop();
     $("authView").hidden = true;
     document.body.classList.remove("auth-open");
@@ -6148,8 +6051,19 @@
       supa.auth.getUser().then(function(res){
         verifyingToken = null;
         var user = res && res.data && res.data.user;
-        if(user && user.id === session.user.id){
+        var providers = (user && user.app_metadata &&
+          user.app_metadata.providers) || [];
+        var isGoogle = user && (user.app_metadata &&
+          user.app_metadata.provider === "google" ||
+          providers.indexOf("google") !== -1);
+        if(user && user.id === session.user.id && isGoogle){
           unlockSite(user);
+        } else if(user && user.id === session.user.id){
+          /* Google-only login: an old email/temp-mail session
+             does not open the dashboard */
+          supa.auth.signOut({ scope: "local" }).catch(function(){});
+          authCheckDone = true;
+          showLoggedOut("Only Google sign-in works here — tap Continue with Google.");
         } else {
           /* token the server does not accept: drop it, stay signed out */
           supa.auth.signOut({ scope: "local" }).catch(function(){});
@@ -6196,87 +6110,7 @@
   $("navSignOut").addEventListener("click", signOut);
   $("sideSignOut").addEventListener("click", signOut);
   $("accountSignOut").addEventListener("click", signOut);
-  $("authSwitch").addEventListener("click", function(){
-    setAuthMode(AUTH_MODES[authMode].next);
-    $("authTitle").focus({ preventScroll: true });
-  });
   $("authGoogle").addEventListener("click", signInWithGoogle);
-  $("authCodeLink").addEventListener("click", function(){
-    if(authBusy) return;
-    var email = $("authEmail").value.trim();
-    if(!email){
-      authMsg("Type your email above first — we will send a sign-in code to it.");
-      $("authEmail").focus();
-      return;
-    }
-    if(!supa){ authMsg("Login is still loading — try again in a second."); initSupabase(); return; }
-    authLoginInPage = false;
-    setAuthBusy(true);
-    supa.auth.signInWithOtp({ email: email }).then(function(res){
-      setAuthBusy(false);
-      if(res && res.error)
-        authMsg("Could not send the code: " + res.error.message);
-      else
-        authMsg("Check your email — open the sign-in link we sent to " +
-          email + " and your dashboard will open.");
-    }).catch(function(){
-      setAuthBusy(false);
-      authMsg("Could not send the code — check your internet and try again.");
-    });
-  });
-  $("authForm").addEventListener("submit", function(e){
-    e.preventDefault();
-    if(authBusy) return;
-    var email = $("authEmail").value.trim();
-    var password = $("authPassword").value;
-    if(!email || !password){
-      authMsg("Enter your email and password — or just tap Continue with Google above.");
-      return;
-    }
-    if(authMode === "signup" && !$("authTerms").checked){
-      authMsg("Please tick the Terms and Privacy Policy box to create your account.");
-      return;
-    }
-    if(!supa){ authMsg("Login is still loading — try again in a second."); initSupabase(); return; }
-    authLoginInPage = true;
-    setAuthBusy(true);
-    authMsg("");
-    var request = authMode === "signup"
-      ? supa.auth.signUp({ email: email, password: password })
-      : supa.auth.signInWithPassword({ email: email, password: password });
-    request.then(function(res){
-      setAuthBusy(false);
-      if(res && res.error){
-        authLoginInPage = false;
-        authMsg(res.error.message);
-        return;
-      }
-      var session = res && res.data && res.data.session;
-      if(session && session.user){
-        unlockSite(session.user);
-      } else if(authMode === "signup"){
-        authMsg("Account created — check your email and open the confirmation link, then sign in.");
-      } else {
-        authMsg("Signed in — opening your dashboard…");
-      }
-      $("authPassword").value = "";
-    }).catch(function(){
-      authLoginInPage = false;
-      setAuthBusy(false);
-      authMsg("Login failed — check your internet and try again.");
-    });
-  });
-  $("authEye").addEventListener("click", function(e){
-    e.preventDefault();
-    var input = $("authPassword");
-    var show = input.type === "password";
-    input.type = show ? "text" : "password";
-    $("authEyeOpen").hidden = show;
-    $("authEyeShut").hidden = !show;
-    $("authEye").setAttribute("aria-label", show ? "Hide password" : "Show password");
-    $("authEye").setAttribute("aria-pressed", show ? "true" : "false");
-    input.focus();
-  });
   /* a failed Google return leaves its reason in the URL — show
      the sign-in page with it, destination kept for the retry */
   (function showAuthUrlError(){
