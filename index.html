@@ -1060,6 +1060,27 @@
     color:var(--txt); font-size:.96rem; font-weight:600;
     transition:border-color .18s ease, background .18s ease; }
   .auth-google:hover{ border-color:var(--pur2); background:rgba(255,255,255,.07); }
+  .auth-secret-toggle{ display:block; margin:18px auto 0; padding:8px 12px;
+    background:none; border:0; color:#c4b5fd; font-size:.92rem; font-weight:700; }
+  .auth-secret-toggle:hover{ color:#fff; text-decoration:underline; }
+  .auth-secret-form{ display:flex; gap:10px; margin-top:14px; }
+  .auth-secret-form[hidden]{ display:none; }
+  .auth-secret-input{ flex:1; min-width:0; min-height:52px; padding:0 16px;
+    border-radius:12px; border:1px solid rgba(168,130,255,.35);
+    background:rgba(255,255,255,.04); color:var(--txt);
+    font-size:.96rem; font-weight:600; letter-spacing:.02em;
+    outline:none; }
+  .auth-secret-input::placeholder{ color:#8f86ad;
+    letter-spacing:0; font-weight:500; }
+  .auth-secret-input:focus{ border-color:var(--pur2);
+    box-shadow:0 0 0 3px rgba(168,85,247,.25); }
+  .auth-secret-input[aria-invalid="true"]{ border-color:#f472b6;
+    box-shadow:0 0 0 3px rgba(244,114,182,.22); }
+  .auth-secret-go{ flex:0 0 auto; min-height:52px; padding:0 22px;
+    border-radius:12px; border:1px solid rgba(216,180,254,.65); color:#fff;
+    background:linear-gradient(135deg,#a855f7,#7c3aed 55%,#4c1d95);
+    font-size:.96rem; font-weight:800; }
+  .auth-secret-go:hover{ filter:brightness(1.12); }
   .auth-msg{ display:none; color:#ddd6fe; font-size:.9rem; line-height:1.6;
     margin:16px 0 0; padding:12px 14px; border-radius:12px;
     border:1px solid rgba(192,132,252,.45); background:rgba(124,58,237,.16); }
@@ -1347,6 +1368,11 @@
   html[data-theme="light"] .auth-google{ background:#fff;
     border-color:rgba(124,58,237,.3); color:var(--txt); }
   html[data-theme="light"] .auth-google:hover{ border-color:#a855f7; background:#f6f2ff; }
+  html[data-theme="light"] .auth-secret-toggle{ color:#6d28d9; }
+  html[data-theme="light"] .auth-secret-toggle:hover{ color:var(--txt); }
+  html[data-theme="light"] .auth-secret-input{ background:#fff;
+    border-color:rgba(124,58,237,.35); color:var(--txt); }
+  html[data-theme="light"] .auth-secret-input::placeholder{ color:#9a8fc0; }
   html[data-theme="light"] .auth-msg{ color:#4c1d95;
     background:rgba(124,58,237,.09); border-color:rgba(124,58,237,.4); }
   html[data-theme="light"] .auth-demo-note{ color:#8a7fb5; }
@@ -1608,6 +1634,35 @@
   html[data-theme="light"] .auth-required{ color:#6d28d9; }
   .auth-google[disabled]{ opacity:.55; cursor:wait; transform:none; }
   .nav-auth [hidden]{ display:none !important; }
+  /* Secret Code button: right at the top of the homepage, next to
+     Sign in / Login, so a friend with the code sees it the moment
+     the site opens — no hunting through the sign-in page. */
+  .btn.secret-code-btn{
+    background:linear-gradient(120deg,#db2777,#7c3aed); color:#fff;
+    border:1px solid rgba(249,168,212,.65); white-space:nowrap;
+    box-shadow:0 10px 30px rgba(219,39,119,.42);
+  }
+  .btn.secret-code-btn:hover{
+    box-shadow:0 16px 38px rgba(219,39,119,.58);
+  }
+  .btn.secret-code-btn svg{ flex:0 0 auto; }
+  .secret-pop .field input[aria-invalid="true"]{
+    border-color:#f472b6; box-shadow:0 0 0 3px rgba(244,114,182,.22);
+  }
+  /* Narrow screens: Sign in, Login, theme and Open Studio already
+     fill the top bar, so the auth buttons drop to their own row
+     under it — Secret Code first and full-width on phones. */
+  @media (max-width:760px){
+    .nav-in{ flex-wrap:wrap; row-gap:8px; }
+    .nav-in .theme-toggle{ margin-left:auto; }
+    .nav-auth{ order:3; flex:1 1 100%; margin-left:0;
+      justify-content:flex-end; }
+    .hero{ padding-top:152px; }
+  }
+  @media (max-width:620px){
+    .nav-auth{ justify-content:stretch; }
+    #navSecretCode{ flex:1 1 auto; justify-content:center; }
+  }
   .nav-user{ display:flex; align-items:center; gap:9px; min-width:0; }
   .nav-user img, .nav-user-ava{ width:38px; height:38px; flex:0 0 38px; border-radius:50%;
     object-fit:cover; border:1.5px solid rgba(192,150,255,.7); }
@@ -1663,6 +1718,11 @@
       <a href="#pricing">Pricing</a>
     </div>
     <div class="nav-auth">
+      <button class="btn secret-code-btn nav-auth-btn" id="navSecretCode" type="button"
+        aria-haspopup="dialog" aria-controls="secretCodePop">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="15" r="4.5"/><path d="m11.2 11.8 8.3-8.3M17 6l3 3M14.5 8.5l2.5 2.5"/></svg>
+        Secret Code
+      </button>
       <button class="btn ghost nav-auth-btn" id="navSignIn" type="button">Sign in</button>
       <button class="btn light nav-auth-btn" id="navLogin" type="button">Login</button>
       <span class="nav-user" id="navUser" hidden>
@@ -2539,10 +2599,12 @@
 </div>
 
 <!-- Sign in / Login gate: the homepage opens without login; this
-     page is asked only before the dashboard, upload, Make clips or
-     the editor. Continue with Google (Supabase) is the only way
-     in — no email/password, email code or sign up, so temp mail
-     cannot be used. After login the dashboard opens. -->
+     page is asked only before the dashboard, upload, Make clips,
+     the editor or the Blue Berry AI chat. Continue with Google (Supabase) is the way in for
+     everyone — no email/password, email code or sign up, so temp
+     mail cannot be used — plus a secret code the owner shares
+     privately, which opens the dashboard without Google login.
+     After login the dashboard opens. -->
 <div class="auth-view" id="authView" hidden>
   <div class="auth-top">
     <span class="auth-top-left">
@@ -2559,7 +2621,7 @@
         <svg class="ic-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
         <svg class="ic-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
       </button>
-      <span class="auth-required">Login needed for the dashboard</span>
+      <span class="auth-required" id="authRequired">Login needed for the dashboard</span>
     </span>
   </div>
   <main class="auth-main">
@@ -2570,12 +2632,44 @@
         <svg width="19" height="19" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.3-2.3 4.3-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>
         <span id="authGoogleText">Continue with Google</span>
       </button>
+      <button class="auth-secret-toggle" id="authSecretToggle" type="button"
+        aria-expanded="false" aria-controls="authSecretForm">Have a secret code?</button>
+      <form class="auth-secret-form" id="authSecretForm" hidden>
+        <input class="auth-secret-input" id="authSecretInput" type="text"
+          placeholder="Enter secret code" autocomplete="off"
+          autocapitalize="none" autocorrect="off" spellcheck="false"
+          aria-label="Secret code" />
+        <button class="auth-secret-go" type="submit">Unlock</button>
+      </form>
       <p class="auth-msg" id="authMsg" aria-live="polite"></p>
-      <p class="auth-demo-note">Your Google password stays with Google — Clopish
+      <p class="auth-demo-note" id="authNote">Your Google password stays with Google — Clopish
         never sees it. Login is free, and your dashboard opens right after.
+        A secret code opens it without Google login.
         By continuing, you agree to the Terms and Privacy Policy.</p>
     </div>
   </main>
+</div>
+
+<!-- Secret Code box: opened from the Secret Code button at the top
+     of the homepage. A correct code opens the dashboard without
+     Google login (same unlock as the sign-in page's secret form). -->
+<div class="key-pop secret-pop" id="secretCodePop" hidden>
+  <div class="key-pop-backdrop" id="secretCodeBackdrop"></div>
+  <div class="key-pop-card" role="dialog" aria-modal="true" aria-labelledby="secretCodeTitle">
+    <button class="key-pop-x" id="secretCodeClose" type="button" aria-label="Close">✕</button>
+    <h3 id="secretCodeTitle">Secret Code</h3>
+    <p class="key-pop-sub">Enter your secret code to open the dashboard
+      <b>without Google login</b>.</p>
+    <form id="secretCodeForm">
+      <label class="field" for="secretCodeInput">SECRET CODE
+        <input id="secretCodeInput" type="text" placeholder="Enter secret code"
+          autocomplete="off" autocapitalize="none" autocorrect="off"
+          spellcheck="false" />
+      </label>
+      <p class="key-pop-err" id="secretCodeErr" aria-live="polite"></p>
+      <button class="btn key-pop-save" type="submit">Unlock dashboard</button>
+    </form>
+  </div>
 </div>
 
 <!-- PWA install banner: appears only where the browser allows
@@ -2594,10 +2688,13 @@
           aria-label="Dismiss install banner">✕</button>
 </div>
 
-<!-- AI chatbot: free no-key engines by default (Kilo, LLM7,
-     Pollinations and Free.ai, tried one after another). Groq and
-     Google Gemini are options for visitors who saved their own
-     free key. -->
+<!-- AI chatbot: only for signed-in visitors — Google login or a
+     secret code. Tapping AI Chat while signed out opens the
+     sign-in / secret code page instead of the chat; after login
+     or a correct code the chat opens. Free no-key engines by
+     default (Kilo, LLM7, Pollinations and Free.ai, tried one
+     after another). Groq and Google Gemini are options for
+     visitors who saved their own free key. -->
 <button class="ai-chat-btn" id="aiChatBtn" type="button"
         aria-expanded="false" aria-controls="aiChatWindow" aria-label="Open Blue Berry AI chat">
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -5780,8 +5877,11 @@
      asked only before dashboard work — opening the dashboard or
      editor, uploading a video, or Make clips (requireLogin) — and
      after login the dashboard opens where the visitor was headed.
-     Continue with Google is the only way in — no email/password,
-     email code or sign up, so temp mail cannot be used. The
+     Continue with Google is the way in for everyone — no
+     email/password, email code or sign up, so temp mail cannot be
+     used. The one exception is the owner's secret code, shared
+     privately: it opens the dashboard without Google login and is
+     remembered in this browser until sign out. The
      publishable key below is a public
      key, safe to ship in the page. */
   var SUPABASE_URL = "https://gkyhdejdxihinnbwwkzj.supabase.co";
@@ -5792,7 +5892,22 @@
   var authMode = "signin";
   var authCheckDone = false;   /* first session check finished */
   var pendingAuthAction = null; /* where to go after login */
-  var AUTH_INTENTS = ["dashboard", "editor", "makeclips",
+  /* Secret code access: the owner shares these codes privately,
+     so those people can use the dashboard, editor and Blue Berry
+     AI without Google login. Each code carries its owner's name,
+     shown in the nav, sidebar and account instead of a generic
+     label. A correct code is remembered in this browser
+     (localStorage, like the theme and saved keys) so it is asked
+     once; Sign out forgets it. Only the name is remembered,
+     never the code itself. */
+  var SECRET_CODES = [
+    { code: "BlueBerryXvansh", name: "VANSH" },
+    { code: "dimple", name: "VISHAL" }
+  ];
+  /* case-sensitive: exact match only, either code opens the site */
+  var SECRET_STORAGE = "clopish-secret-access";
+  var secretAccess = false;
+  var AUTH_INTENTS = ["dashboard", "editor", "makeclips", "chat",
     "upload-home", "upload-dashboard", "upload-projects",
     "upload-editor", "upload-makeclips"];
   /* Google login leaves the page and comes back, so
@@ -5811,8 +5926,9 @@
       return AUTH_INTENTS.indexOf(v) !== -1 ? v : null;
     }catch(err){ return null; }
   }
-  /* Dashboard work calls this first: signed in -> carry on;
-     signed out -> sign-in page, then the dashboard opens. */
+  /* Dashboard work and Blue Berry AI call this first: signed in
+     (Google login or secret code) -> carry on; signed out ->
+     sign-in / secret code page, then the destination opens. */
   function requireLogin(intent){
     if(authUser) return true;
     openAuth("signin", intent || "dashboard");
@@ -5820,9 +5936,9 @@
   }
   var AUTH_MODES = {
     signin: { title: "Sign in",
-      sub: "Sign in with Google to open your dashboard — upload, Make clips and the editor unlock after login." },
+      sub: "Sign in with Google — or a secret code — to open your dashboard. Upload, Make clips and the editor unlock after login." },
     login: { title: "Login",
-      sub: "Login with Google to open your dashboard — upload, Make clips and the editor unlock after login." }
+      sub: "Login with Google — or a secret code — to open your dashboard. Upload, Make clips and the editor unlock after login." }
   };
   function authMsg(text){
     var msg = $("authMsg");
@@ -5835,11 +5951,27 @@
     $("authGoogleText").textContent =
       googleText || "Continue with Google";
   }
-  function setAuthMode(mode){
+  function setAuthMode(mode, intent){
     authMode = mode;
     var m = AUTH_MODES[mode];
+    var forChat = intent === "chat";
     $("authTitle").textContent = m.title;
-    $("authSub").textContent = m.sub;
+    $("authSub").textContent = forChat ?
+      "Blue Berry AI is only for signed-in visitors — continue " +
+      "with Google, or enter a secret code, to start chatting." :
+      m.sub;
+    $("authRequired").textContent = forChat ?
+      "Login needed for Blue Berry AI" :
+      "Login needed for the dashboard";
+    $("authNote").textContent = forChat ?
+      "Your Google password stays with Google — Clopish never " +
+      "sees it. Login is free, and Blue Berry AI opens right " +
+      "after. A secret code opens it without Google login. " +
+      "By continuing, you agree to the Terms and Privacy Policy." :
+      "Your Google password stays with Google — Clopish never " +
+      "sees it. Login is free, and your dashboard opens right " +
+      "after. A secret code opens it without Google login. " +
+      "By continuing, you agree to the Terms and Privacy Policy.";
     authMsg("");
   }
   function paintAvatar(imgId, initialId, photo, initial){
@@ -5873,9 +6005,22 @@
     paintAvatar("accountUserPhoto", "accountUserInitial", photo, initial);
   }
   /* Signed-out state: the homepage stays open for browsing; only
-     the dashboard, upload, Make clips and editor ask for login. */
+     the dashboard, upload, Make clips, editor and Blue Berry AI
+     ask for login. The chat closes and its history is cleared,
+     so nobody can keep chatting (or read the last chat) after
+     signing out. */
   function showLoggedOut(message){
     authUser = null;
+    var chatWin = $("aiChatWindow");
+    if(chatWin && !chatWin.hidden && $("aiChatClose"))
+      $("aiChatClose").click();
+    if(typeof chatHistory !== "undefined"){
+      chatHistory = [];
+      chatWelcomed = false;
+      $("aiChatMessages").innerHTML = "";
+      $("aiChatQuick").style.display = "";
+    }
+    $("navSecretCode").hidden = false;
     $("navSignIn").hidden = false;
     $("navLogin").hidden = false;
     $("navUser").hidden = true;
@@ -5889,6 +6034,12 @@
   }
   /* After login, land where the visitor was headed. */
   function continueAfterLogin(intent){
+    if(intent === "chat"){
+      /* came for Blue Berry AI: stay where they were, chat opens */
+      if(appView.hidden) homeView.hidden = false;
+      openChat();
+      return;
+    }
     if(intent === "editor" || intent === "upload-editor"){
       openApp("studio");
       if(intent === "upload-editor")
@@ -5914,6 +6065,9 @@
     document.body.classList.remove("auth-open");
     document.body.classList.remove("pop-open");
     $("authView").hidden = true;
+    var secretPop = $("secretCodePop");
+    if(secretPop){ secretPop.classList.remove("show"); secretPop.hidden = true; }
+    $("navSecretCode").hidden = true;
     $("navSignIn").hidden = true;
     $("navLogin").hidden = true;
     $("navUser").hidden = false;
@@ -5935,11 +6089,79 @@
     /* plain sign-in from the homepage: stay where they were */
     if(appView.hidden) homeView.hidden = false;
   }
+  function rememberSecretAccess(name){
+    try{ window.localStorage.setItem(SECRET_STORAGE, name || "1"); }
+    catch(err){ /* private mode: access lasts this visit only */ }
+  }
+  function forgetSecretAccess(){
+    secretAccess = false;
+    try{ window.localStorage.removeItem(SECRET_STORAGE); }
+    catch(err){ /* nothing remembered to forget */ }
+  }
+  /* The remembered value is the code owner's name (VANSH or
+     VISHAL), so a return visit still shows the right username.
+     Browsers remembered before names existed hold "1" and keep
+     the old generic label until the code is entered again. */
+  function rememberedSecretName(){
+    try{
+      var v = window.localStorage.getItem(SECRET_STORAGE);
+      if(v === "1") return "Friend";
+      for(var i = 0; i < SECRET_CODES.length; i++)
+        if(SECRET_CODES[i].name === v) return v;
+      return null;
+    }catch(err){ return null; }
+  }
+  function hasRememberedSecretAccess(){
+    return rememberedSecretName() !== null;
+  }
+  /* Correct secret code: same signed-in state as Google login, so
+     the dashboard, upload, Make clips and editor all open. From
+     the sign-in page it lands on the dashboard (or where the
+     visitor was headed); a remembered code on page load just
+     restores the signed-in state and leaves the homepage as is. */
+  function unlockWithSecretCode(openDashboard, name){
+    secretAccess = true;
+    authCheckDone = true;
+    if(openDashboard && !pendingAuthAction && !readAuthIntent())
+      pendingAuthAction = "dashboard";
+    unlockSite({ id: "secret-code", email: "Secret code access",
+      user_metadata: { name: name || rememberedSecretName() || "Friend" } });
+  }
+  /* The username for a code, or null when the code is not right */
+  function secretNameFor(value){
+    var code = (value || "").trim();
+    for(var i = 0; i < SECRET_CODES.length; i++)
+      if(SECRET_CODES[i].code === code) return SECRET_CODES[i].name;
+    return null;
+  }
+  function trySecretCode(){
+    var input = $("authSecretInput");
+    var name = secretNameFor(input.value);
+    if(name){
+      input.removeAttribute("aria-invalid");
+      input.value = "";
+      rememberSecretAccess(name);
+      unlockWithSecretCode(true, name);
+    } else {
+      input.setAttribute("aria-invalid", "true");
+      authMsg("That secret code is not right — check it and try again, " +
+        "or continue with Google.");
+      input.focus();
+      input.select();
+    }
+  }
+  function resetSecretForm(){
+    $("authSecretForm").hidden = true;
+    $("authSecretToggle").setAttribute("aria-expanded", "false");
+    $("authSecretInput").value = "";
+    $("authSecretInput").removeAttribute("aria-invalid");
+  }
   function openAuth(mode, intent){
     if(authUser) return; /* already in — nothing to open */
     pendingAuthAction = intent || null;
     storeAuthIntent(pendingAuthAction);
-    setAuthMode(mode || "signin");
+    setAuthMode(mode || "signin", pendingAuthAction);
+    resetSecretForm();
     var chatWin = $("aiChatWindow");
     if(chatWin && !chatWin.hidden && $("aiChatClose"))
       $("aiChatClose").click();
@@ -5960,6 +6182,7 @@
     document.body.classList.remove("auth-open");
     document.body.classList.remove("pop-open");
     authMsg("");
+    resetSecretForm();
     /* Back always lands on the open homepage when signed out */
     if(!authUser && !appView.hidden) closeApp();
   }
@@ -6006,6 +6229,7 @@
     window.scrollTo(0, 0);
   }
   function signOut(){
+    forgetSecretAccess();
     leaveDashboard("You are signed out. The homepage is open — " +
       "sign in again to use your dashboard.");
     if(supa) supa.auth.signOut().catch(function(){});
@@ -6041,6 +6265,7 @@
        out on the open homepage — dashboard work asks for login. */
     var verifyingToken = null;
     function verifySession(session){
+      if(secretAccess) return; /* in via secret code already */
       if(!session || !session.user){
         if(!authUser){ authCheckDone = true; showLoggedOut(); }
         return;
@@ -6079,6 +6304,7 @@
       });
     }
     supa.auth.onAuthStateChange(function(event, session){
+      if(secretAccess) return; /* secret code access is not Supabase's to end */
       if(event === "SIGNED_OUT" || !session || !session.user){
         authCheckDone = true;
         if(event === "SIGNED_OUT" && authUser)
@@ -6111,6 +6337,70 @@
   $("sideSignOut").addEventListener("click", signOut);
   $("accountSignOut").addEventListener("click", signOut);
   $("authGoogle").addEventListener("click", signInWithGoogle);
+  $("authSecretToggle").addEventListener("click", function(){
+    var form = $("authSecretForm");
+    var opening = form.hidden;
+    form.hidden = !opening;
+    this.setAttribute("aria-expanded", opening ? "true" : "false");
+    if(opening) $("authSecretInput").focus();
+  });
+  $("authSecretForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    trySecretCode();
+  });
+  /* Secret Code button at the top of the homepage: opens the code
+     box straight away; a correct code lands on the dashboard with
+     no Google login, a wrong one says so and stays in the box. */
+  function openSecretCodePop(){
+    if(authUser) return; /* already in — nothing to unlock */
+    var err = $("secretCodeErr");
+    err.textContent = "";
+    err.className = "key-pop-err";
+    var input = $("secretCodeInput");
+    input.value = "";
+    input.removeAttribute("aria-invalid");
+    var pop = $("secretCodePop");
+    pop.hidden = false;
+    document.body.classList.add("pop-open");
+    requestAnimationFrame(function(){
+      pop.classList.add("show");
+      input.focus();
+    });
+  }
+  function closeSecretCodePop(){
+    var pop = $("secretCodePop");
+    pop.classList.remove("show");
+    pop.hidden = true;
+    document.body.classList.remove("pop-open");
+    $("navSecretCode").focus();
+  }
+  $("navSecretCode").addEventListener("click", openSecretCodePop);
+  $("secretCodeClose").addEventListener("click", closeSecretCodePop);
+  $("secretCodeBackdrop").addEventListener("click", closeSecretCodePop);
+  document.addEventListener("keydown", function(e){
+    if(e.key === "Escape" && !$("secretCodePop").hidden)
+      closeSecretCodePop();
+  });
+  $("secretCodeForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    var input = $("secretCodeInput");
+    var name = secretNameFor(input.value);
+    if(name){
+      input.removeAttribute("aria-invalid");
+      input.value = "";
+      rememberSecretAccess(name);
+      unlockWithSecretCode(true, name); /* closes box, opens dashboard */
+    } else {
+      var err = $("secretCodeErr");
+      err.textContent = (input.value || "").trim() ?
+        "That secret code is not right — check it and try again." :
+        "Enter your secret code first.";
+      err.className = "key-pop-err show";
+      input.setAttribute("aria-invalid", "true");
+      input.focus();
+      input.select();
+    }
+  });
   /* a failed Google return leaves its reason in the URL — show
      the sign-in page with it, destination kept for the retry */
   (function showAuthUrlError(){
@@ -6127,6 +6417,8 @@
     }
   })();
   setAuthBusy(true, "Checking login…");
+  /* a browser that already entered the secret code stays in */
+  if(hasRememberedSecretAccess()) unlockWithSecretCode(false);
   initSupabase();
 
   /* Start making your clip only brings you to the upload box — the
@@ -6243,6 +6535,9 @@
   }, true);
 
   /* ---------- AI chatbot ----------
+     Blue Berry AI is login-only: Google login or a secret code.
+     Signed-out taps on AI Chat open the sign-in / secret code
+     page instead, and sending is blocked the same way.
      Default: free no-key engines tried one after another until one
      answers — Kilo AI, LLM7, a second Kilo model, Free.ai, then
      Pollinations AI. Each free service has its own per-network
@@ -6405,6 +6700,9 @@
   }
   function openChat(){
     if(chatState === "open" || chatState === "opening") return;
+    /* no login and no secret code -> sign-in page, not the chat;
+       after login / a correct code, continueAfterLogin reopens it */
+    if(!requireLogin("chat")) return;
     chatState = "opening";
     var win = $("aiChatWindow");
     win.classList.remove("closing");
@@ -6795,6 +7093,7 @@
   async function sendChat(text){
     text = (text || "").trim();
     if(!text || chatBusy) return;
+    if(!requireLogin("chat")) return; /* signed out: no sending */
     if(chatIsGroq() && !getGroqKey()){
       chatGroqBoxDismissed = false;
       syncChatEngineUI();
@@ -6846,6 +7145,7 @@
         }
       }
       typing.remove();
+      if(!authUser){ chatHistory.pop(); return; } /* signed out mid-send */
       chatHistory.push({ role:"assistant", content:reply });
       addChatMsg("bot", reply);
       /* A free engine answered again, so the limit is over and
@@ -6857,14 +7157,18 @@
     }catch(err){
       typing.remove();
       chatHistory.pop();
-      if(freeFailed) showChatFreeLimit();
-      else addChatMsg("error", err && err.message ? err.message :
-        "Something went wrong — please try again.");
+      if(authUser){
+        if(freeFailed) showChatFreeLimit();
+        else addChatMsg("error", err && err.message ? err.message :
+          "Something went wrong — please try again.");
+      }
     }finally{
       chatBusy = false;
       $("aiChatSend").disabled = false;
-      if(freeFailed) $("aiChatGroqKey").focus();
-      else $("aiChatInput").focus({ preventScroll:true });
+      if(!$("aiChatWindow").hidden){
+        if(freeFailed && authUser) $("aiChatGroqKey").focus();
+        else $("aiChatInput").focus({ preventScroll:true });
+      }
     }
   }
   function autoGrowChatInput(){
@@ -6877,6 +7181,8 @@
     var input = $("aiChatInput");
     var text = input.value;
     if(!text.trim() || chatBusy) return;
+    /* signed out: sign-in page opens, typed message stays put */
+    if(!requireLogin("chat")) return;
     if((chatIsGroq() && !getGroqKey()) ||
        (chatIsGemini() && !getGeminiKey())){ sendChat(text); return; }
     input.value = "";
