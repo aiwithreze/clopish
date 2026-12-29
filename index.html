@@ -1023,6 +1023,22 @@
 
   /* ---------- theme toggle + light mode ---------- */
   :root{ color-scheme:dark; }
+  /* The theme flips by itself every 2 minutes, instantly: dark to
+     light, light to dark, in a loop. No fade in / fade out — the
+     mode just swaps in one step, nothing disappears. */
+  html{ background-color:#030208; }
+  html[data-theme="light"]{ background-color:#f6f4fc; }
+  /* The light page background sits on its own layer above the dark
+     gradient; it appears the moment light mode turns on. */
+  html::before{
+    content:""; position:fixed; inset:0; z-index:-1; pointer-events:none; opacity:0;
+    background:
+      radial-gradient(900px 520px at 50% -6%, rgba(168,85,247,.20), transparent 65%),
+      radial-gradient(700px 500px at 88% 42%, rgba(192,132,252,.16), transparent 65%),
+      radial-gradient(700px 520px at 8% 72%, rgba(168,85,247,.13), transparent 65%),
+      #f6f4fc;
+  }
+  html[data-theme="light"]::before{ opacity:1; }
   .theme-toggle{ width:42px; height:42px; flex:0 0 42px; border-radius:50%;
     display:grid; place-items:center; padding:0;
     background:rgba(255,255,255,.06); border:1px solid var(--line); color:#e9defc;
@@ -1042,13 +1058,6 @@
     color-scheme:light;
     --bg:#f6f4fc; --panel:rgba(255,255,255,.85); --line:rgba(124,58,237,.24);
     --txt:#1d1433; --mut:#5d5480; --pur:#7c3aed; --pur2:#9333ea; --pink:#db2777;
-  }
-  html[data-theme="light"] body::before{
-    background:
-      radial-gradient(900px 520px at 50% -6%, rgba(168,85,247,.20), transparent 65%),
-      radial-gradient(700px 500px at 88% 42%, rgba(192,132,252,.16), transparent 65%),
-      radial-gradient(700px 520px at 8% 72%, rgba(168,85,247,.13), transparent 65%),
-      #f6f4fc;
   }
   html[data-theme="light"] body::after{ opacity:.5;
     background-image:
@@ -1300,6 +1309,193 @@
   html[data-theme="light"] .auth-bottom button{ color:#7c3aed; }
   html[data-theme="light"] .auth-bottom button:hover{ color:var(--txt); }
   html[data-theme="light"] .auth-demo-note{ color:#8a7fb5; }
+
+  /* ---------- AI chatbot (free engines default, Groq optional) ---------- */
+  .ai-chat-btn{
+    position:fixed; right:18px; z-index:250;
+    bottom:calc(18px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    display:inline-flex; align-items:center; gap:9px; min-height:54px;
+    padding:12px 20px 12px 16px; border-radius:999px; color:#fff;
+    border:1px solid rgba(216,180,254,.65);
+    background:linear-gradient(135deg,#a855f7,#7c3aed 55%,#4c1d95);
+    box-shadow:0 16px 42px rgba(124,58,237,.55), inset 0 1px 0 rgba(255,255,255,.3);
+    font-size:.96rem; font-weight:800; letter-spacing:.01em;
+    transition:transform .18s ease, box-shadow .18s ease;
+  }
+  .ai-chat-btn:hover{ transform:translateY(-2px);
+    box-shadow:0 20px 50px rgba(124,58,237,.7), inset 0 1px 0 rgba(255,255,255,.3); }
+  .ai-chat-btn:focus-visible{ outline:3px solid #f9a8d4; outline-offset:3px; }
+  .ai-chat-btn svg{ width:22px; height:22px; flex:0 0 22px; }
+  .ai-chat-btn .ai-chat-dot{ width:8px; height:8px; border-radius:50%;
+    background:#4ade80; box-shadow:0 0 10px #4ade80; flex:0 0 8px; }
+  .ai-chat-window{
+    position:fixed; right:18px; z-index:251;
+    bottom:calc(86px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    width:min(396px, calc(100vw - 24px));
+    height:min(640px, calc(100dvh - 112px));
+    display:flex; flex-direction:column; overflow:hidden; padding:0;
+    border-radius:26px; border:1px solid rgba(192,150,255,.55);
+    background:linear-gradient(170deg, #2a185c, #0c0620 62%);
+    box-shadow:0 34px 90px rgba(0,0,0,.65), 0 0 70px rgba(147,51,234,.35);
+    color:var(--txt);
+  }
+  .ai-chat-window[hidden]{ display:none; }
+  .ai-chat-head{
+    display:flex; align-items:center; gap:12px; padding:16px 16px 13px;
+    border-bottom:1px solid rgba(168,130,255,.22);
+    background:linear-gradient(120deg, rgba(168,85,247,.32), rgba(124,58,237,.08));
+  }
+  .ai-chat-ava{
+    width:44px; height:44px; flex:0 0 44px; border-radius:15px; display:grid;
+    place-items:center; font-size:1.25rem; color:#fff;
+    background:linear-gradient(145deg,#c084fc,#7c3aed 60%,#3b1470);
+    border:1px solid rgba(216,180,254,.6);
+    box-shadow:0 10px 26px rgba(124,58,237,.55);
+  }
+  .ai-chat-title{ flex:1 1 auto; min-width:0; }
+  .ai-chat-title h2{ margin:0; font-size:1.08rem; letter-spacing:-.01em; line-height:1.2; }
+  .ai-chat-title p{ margin:3px 0 0; color:#cfc6ee; font-size:.8rem; line-height:1.35; }
+  .ai-chat-icon-btn{
+    width:40px; height:40px; flex:0 0 40px; min-height:40px; padding:0;
+    border-radius:12px; display:grid; place-items:center;
+    border:1px solid rgba(255,255,255,.22); background:rgba(255,255,255,.06);
+    color:#e9defc; font-size:1rem;
+  }
+  .ai-chat-icon-btn:hover{ border-color:#c084fc; color:#fff; }
+  .ai-chat-engine{ padding:13px 16px 4px; display:grid; gap:7px; }
+  .ai-chat-engine label{ font-size:.72rem; font-weight:800; letter-spacing:.14em; color:#d9c8ff; }
+  .ai-chat-engine select{
+    width:100%; min-height:48px; border-radius:13px; padding:10px 12px;
+    background:rgba(6,3,18,.9); color:#fff; border:1px solid var(--line);
+    font-family:inherit; font-size:.92rem; font-weight:600;
+  }
+  .ai-chat-engine select:focus{ outline:2px solid #8b5cf6; border-color:transparent; }
+  .ai-chat-groq{
+    margin:10px 16px 2px; padding:13px; border-radius:16px;
+    border:1px solid rgba(249,168,212,.45); background:rgba(6,3,18,.55);
+  }
+  .ai-chat-groq[hidden]{ display:none; }
+  .ai-chat-groq p{ margin:0; color:var(--mut); font-size:.85rem; line-height:1.55; }
+  .ai-chat-groq p b{ color:#f9a8d4; }
+  .ai-chat-groq-row{ display:flex; gap:8px; margin-top:10px; }
+  .ai-chat-groq-row input{
+    flex:1 1 auto; min-width:0; min-height:46px; border-radius:12px;
+    padding:10px 12px; background:rgba(6,3,18,.9); color:#fff;
+    border:1px solid var(--line); font-family:inherit; font-size:.92rem;
+  }
+  .ai-chat-groq-row input:focus{ outline:2px solid #8b5cf6; border-color:transparent; }
+  .ai-chat-groq-row .btn{ padding:10px 16px; min-height:46px; flex:0 0 auto; }
+  .ai-chat-groq a{ display:inline-block; margin-top:10px; color:#f9a8d4;
+    font-weight:800; font-size:.88rem; padding:4px 2px; }
+  .ai-chat-messages{
+    flex:1 1 auto; min-height:0; overflow-y:auto; padding:16px;
+    display:flex; flex-direction:column; gap:12px; overscroll-behavior:contain;
+  }
+  .ai-msg{ max-width:88%; display:grid; gap:4px; }
+  .ai-msg .ai-msg-who{ font-size:.68rem; font-weight:800; letter-spacing:.12em; color:#a79fc4; }
+  .ai-msg .ai-msg-body{
+    margin:0; padding:11px 14px; border-radius:18px; line-height:1.6;
+    font-size:.94rem; white-space:pre-wrap; overflow-wrap:anywhere;
+  }
+  .ai-msg.bot{ align-self:flex-start; }
+  .ai-msg.bot .ai-msg-body{
+    background:rgba(255,255,255,.07); border:1px solid rgba(168,130,255,.3);
+    border-bottom-left-radius:6px; color:#f4f1ff;
+  }
+  .ai-msg.user{ align-self:flex-end; justify-items:end; }
+  .ai-msg.user .ai-msg-body{
+    background:linear-gradient(135deg,#a855f7,#7c3aed); color:#fff;
+    border-bottom-right-radius:6px; box-shadow:0 10px 26px rgba(124,58,237,.4);
+  }
+  .ai-msg.error .ai-msg-body{
+    background:rgba(225,29,72,.14); border-color:rgba(251,113,133,.5); color:#fecdd3;
+  }
+  .ai-typing{ display:inline-flex; gap:5px; align-items:center; padding:4px 2px; }
+  .ai-typing i{ width:7px; height:7px; border-radius:50%; background:#c084fc;
+    animation:aiTyping 1s ease-in-out infinite; }
+  .ai-typing i:nth-child(2){ animation-delay:.16s; }
+  .ai-typing i:nth-child(3){ animation-delay:.32s; }
+  @keyframes aiTyping{ 0%,100%{ transform:translateY(0); opacity:.45; }
+    50%{ transform:translateY(-5px); opacity:1; } }
+  @media (prefers-reduced-motion: reduce){ .ai-typing i{ animation:none; } }
+  .ai-chat-quick{ display:flex; gap:8px; flex-wrap:wrap; padding:0 16px 12px; }
+  .ai-chat-quick button{
+    min-height:38px; padding:8px 13px; border-radius:999px; font-size:.83rem;
+    font-weight:700; color:#e9defc; background:rgba(168,85,247,.16);
+    border:1px solid rgba(192,150,255,.45);
+  }
+  .ai-chat-quick button:hover{ border-color:#c084fc; color:#fff; }
+  .ai-chat-form{
+    display:flex; gap:9px; align-items:flex-end; padding:12px 14px 8px;
+    border-top:1px solid rgba(168,130,255,.22); background:rgba(6,3,18,.5);
+  }
+  .ai-chat-form textarea{
+    flex:1 1 auto; min-width:0; min-height:48px; max-height:124px; resize:none;
+    border-radius:16px; padding:13px 15px; font-size:.96rem; line-height:1.45;
+    background:rgba(255,255,255,.06); border:1px solid var(--line); color:#fff;
+  }
+  .ai-chat-form textarea::placeholder{ color:#8f84b8; }
+  .ai-chat-send{
+    width:50px; height:50px; flex:0 0 50px; min-height:50px; padding:0 0 2px 3px;
+    border:0; border-radius:16px; display:grid; place-items:center; color:#fff;
+    background:linear-gradient(135deg,#c084fc,#7c3aed);
+    box-shadow:0 12px 30px rgba(124,58,237,.5); font-size:1.15rem;
+  }
+  .ai-chat-send:hover{ filter:brightness(1.1); }
+  .ai-chat-send[disabled]{ opacity:.45; cursor:not-allowed; filter:none; }
+  .ai-chat-foot{
+    margin:0; padding:2px 16px calc(12px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    color:#8f84b8; font-size:.76rem; line-height:1.5; text-align:center;
+    background:rgba(6,3,18,.5);
+  }
+  @media (max-width:620px){
+    .ai-chat-btn{ right:12px; min-height:52px; padding:11px 17px 11px 14px; }
+    .ai-chat-window{ right:12px; left:12px; width:auto;
+      bottom:calc(78px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+      height:min(720px, calc(100dvh - 96px)); }
+    .ai-msg{ max-width:92%; }
+  }
+  /* chatbot in light mode */
+  html[data-theme="light"] .ai-chat-window{
+    background:linear-gradient(170deg,#ffffff,#f3efff 70%);
+    border-color:rgba(124,58,237,.38);
+    box-shadow:0 34px 90px rgba(76,29,149,.35), 0 0 60px rgba(168,85,247,.22);
+  }
+  html[data-theme="light"] .ai-chat-head{
+    background:linear-gradient(120deg, rgba(168,85,247,.2), rgba(124,58,237,.05));
+    border-bottom-color:rgba(124,58,237,.18);
+  }
+  html[data-theme="light"] .ai-chat-title p{ color:#5d5480; }
+  html[data-theme="light"] .ai-chat-icon-btn{
+    background:#fff; color:#6d28d9; border-color:rgba(124,58,237,.3);
+  }
+  html[data-theme="light"] .ai-chat-icon-btn:hover{ color:var(--txt); border-color:#a855f7; }
+  html[data-theme="light"] .ai-chat-engine label{ color:#6d28d9; }
+  html[data-theme="light"] .ai-chat-engine select{ background:#fff; color:var(--txt); }
+  html[data-theme="light"] .ai-chat-groq{
+    background:rgba(219,39,119,.05); border-color:rgba(219,39,119,.38);
+  }
+  html[data-theme="light"] .ai-chat-groq p b{ color:#db2777; }
+  html[data-theme="light"] .ai-chat-groq-row input{ background:#fff; color:var(--txt); }
+  html[data-theme="light"] .ai-chat-groq a{ color:#db2777; }
+  html[data-theme="light"] .ai-msg .ai-msg-who{ color:#8a7fb5; }
+  html[data-theme="light"] .ai-msg.bot .ai-msg-body{
+    background:#fff; border-color:rgba(124,58,237,.26); color:var(--txt);
+    box-shadow:0 8px 22px rgba(124,58,237,.1);
+  }
+  html[data-theme="light"] .ai-msg.error .ai-msg-body{
+    background:rgba(225,29,72,.08); border-color:rgba(225,29,72,.4); color:#9f1239;
+  }
+  html[data-theme="light"] .ai-chat-quick button{
+    background:rgba(124,58,237,.08); color:#6d28d9; border-color:rgba(124,58,237,.35);
+  }
+  html[data-theme="light"] .ai-chat-quick button:hover{ color:var(--txt); border-color:#a855f7; }
+  html[data-theme="light"] .ai-chat-form{
+    background:rgba(124,58,237,.05); border-top-color:rgba(124,58,237,.18);
+  }
+  html[data-theme="light"] .ai-chat-form textarea{ background:#fff; color:var(--txt); }
+  html[data-theme="light"] .ai-chat-form textarea::placeholder{ color:#9a8fc0; }
+  html[data-theme="light"] .ai-chat-foot{ background:rgba(124,58,237,.05); color:#8a7fb5; }
 </style>
 </head>
 <body>
@@ -2175,6 +2371,77 @@
     </div>
   </main>
 </div>
+
+<!-- AI chatbot: free no-key engines by default (Kilo, LLM7,
+     Pollinations and Free.ai, tried one after another). Groq models
+     are an option for visitors who saved their own free Groq key. -->
+<button class="ai-chat-btn" id="aiChatBtn" type="button"
+        aria-expanded="false" aria-controls="aiChatWindow" aria-label="Open Blue Berry AI chat">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+       stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1.1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5z"/>
+    <path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01" stroke-width="2.8"/>
+  </svg>
+  <span>AI Chat</span>
+  <span class="ai-chat-dot" aria-hidden="true"></span>
+</button>
+
+<section class="ai-chat-window" id="aiChatWindow" role="dialog"
+         aria-label="Blue Berry AI chat" hidden>
+  <div class="ai-chat-head">
+    <span class="ai-chat-ava" aria-hidden="true">🫐</span>
+    <div class="ai-chat-title">
+      <h2>Blue Berry AI 🫐</h2>
+      <p id="aiChatStatus">Auto Free AI · Free, no key needed</p>
+    </div>
+    <button class="ai-chat-icon-btn" id="aiChatClear" type="button"
+            aria-label="Start a new chat" title="New chat">↺</button>
+    <button class="ai-chat-icon-btn" id="aiChatClose" type="button"
+            aria-label="Close chat">✕</button>
+  </div>
+
+  <div class="ai-chat-engine">
+    <label for="aiChatEngine">AI ENGINE</label>
+    <select id="aiChatEngine">
+      <option value="free-auto" selected>Auto Free AI — Free, no key (default)</option>
+      <optgroup label="Free engines — no key needed">
+        <option value="kilo">Kilo AI — Free, no key</option>
+        <option value="llm7">LLM7 — Free, no key</option>
+        <option value="pollinations">Pollinations AI — Free, no key</option>
+        <option value="freeai">Free.ai — Free, no key</option>
+      </optgroup>
+      <optgroup label="Groq — uses your saved free key">
+        <option value="groq:openai/gpt-oss-120b">Groq GPT-OSS 120B — Smart &amp; fast</option>
+        <option value="groq:openai/gpt-oss-20b">Groq GPT-OSS 20B — Fastest</option>
+      </optgroup>
+    </select>
+  </div>
+
+  <div class="ai-chat-groq" id="aiChatGroqBox" hidden>
+    <p id="aiChatGroqStatus"></p>
+    <div class="ai-chat-groq-row">
+      <input id="aiChatGroqKey" type="password" placeholder="Paste your Groq key — gsk_…"
+             autocomplete="off" spellcheck="false" aria-label="Your Groq API key" />
+      <button class="btn" id="aiChatGroqSave" type="button">Save</button>
+    </div>
+    <a href="https://console.groq.com/keys" target="_blank" rel="noopener">Create a free Groq key ↗</a>
+  </div>
+
+  <div class="ai-chat-messages" id="aiChatMessages" aria-live="polite"></div>
+
+  <div class="ai-chat-quick" id="aiChatQuick">
+    <button type="button" data-prompt="Give me 5 viral hook lines for a Shorts video.">Viral hooks</button>
+    <button type="button" data-prompt="Write a short script for a 30-second reel about free AI tools.">Reel script</button>
+    <button type="button" data-prompt="How do I make clips and captions on Clopish?">How Clopish works</button>
+  </div>
+
+  <form class="ai-chat-form" id="aiChatForm">
+    <textarea id="aiChatInput" rows="1" placeholder="Ask anything…"
+              aria-label="Type your message" autocomplete="off"></textarea>
+    <button class="ai-chat-send" id="aiChatSend" type="submit" aria-label="Send message">➤</button>
+  </form>
+  <p class="ai-chat-foot" id="aiChatFoot">Free AI, no key and no login. If one free engine is busy, the next one answers automatically; switch to Groq above for faster answers.</p>
+</section>
 
 <script>
 (function(){
@@ -4852,7 +5119,13 @@
   });
 
   /* Theme toggle: dark (default) / light, choice remembered in this
-     browser. The head script applies the saved choice before paint. */
+     browser. The head script applies the saved choice before paint.
+     The theme also flips on its own every 2 minutes — dark to light,
+     light to dark, in a loop — whether the visitor does anything or
+     not. Pressing the toggle flips it right away and restarts the
+     2-minute countdown; the loop keeps running either way.
+     Every flip is instant: no fade in / fade out, nothing
+     disappears — the mode just swaps in one step. */
   function currentTheme(){
     return document.documentElement.getAttribute("data-theme") === "light"
       ? "light" : "dark";
@@ -4864,14 +5137,31 @@
       b.setAttribute("aria-pressed", light ? "true" : "false");
     });
   }
+  function applyTheme(next){
+    document.documentElement.setAttribute("data-theme", next);
+    try{ window.localStorage.setItem("clopish-theme", next); }catch(e){}
+    syncThemeToggles();
+  }
+  function flipTheme(){
+    applyTheme(currentTheme() === "light" ? "dark" : "light");
+  }
+  var THEME_FLIP_MS = 120000; /* 2 minutes */
+  var themeFlipAt = Date.now() + THEME_FLIP_MS;
   document.querySelectorAll(".theme-toggle").forEach(function(b){
     b.addEventListener("click", function(){
-      var next = currentTheme() === "light" ? "dark" : "light";
-      document.documentElement.setAttribute("data-theme", next);
-      try{ window.localStorage.setItem("clopish-theme", next); }catch(e){}
-      syncThemeToggles();
+      flipTheme();
+      themeFlipAt = Date.now() + THEME_FLIP_MS;
     });
   });
+  /* Tick often and compare against the clock, so the flip still lands
+     on schedule even if the browser throttles timers in a hidden tab. */
+  window.setInterval(function(){
+    var now = Date.now();
+    if(now < themeFlipAt) return;
+    var flips = Math.floor((now - themeFlipAt) / THEME_FLIP_MS) + 1;
+    themeFlipAt += flips * THEME_FLIP_MS;
+    if(flips % 2 === 1) flipTheme();
+  }, 1000);
   syncThemeToggles();
 
   /* Sign in / Login page: accounts are coming soon and everything is
@@ -5012,6 +5302,470 @@
     $("sizeRange").dispatchEvent(new Event("input", { bubbles:true }));
     $("setSizeOut").textContent = this.value;
   });
+
+  /* ---------- button click sound ----------
+     The founder's own mouse click recording, embedded in the page
+     so this single file carries it. One document-level listener, so
+     it plays on every button and link click anywhere on the site —
+     homepage, dashboard, editor, chatbot and sign-in alike. */
+  var CLICK_SOUND_SRC = "data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjU3LjU2LjEwMQAAAAAAAAAAAAAA//tUwAAAAAAAAAAAAAAAAAAAAAAASW5mbwAAAA8AAAAKAAAIQAAuLi4uLi4u"
+    + "Li5FRUVFRUVFRUVFXV1dXV1dXV1dXXR0dHR0dHR0dHSLi4uLi4uLi4uLoqKioqKioqKiorq6urq6urq6urrR0dHR0dHR0dHR6Ojo6Ojo6Ojo6P//////////"
+    + "//8AAAAATGF2YzU3LjY0AAAAAAAAAAAAAAAAJAMpAAAAAAAACEBPU78UAAAAAAAAAAAAAAAAAAAA//tUxAADwAABpAAAACAAADSAAAAE8VBZ8L8G/xBAIeAK"
+    + "gTf8TspD7+HPGWXP/lhuaIf/oVuyH/+yZLnCUJRP//3pu7Jr///0jRs9Qq////0FMmb7h5//////SlVHhoNpVnJmJlPdamg0KMtCgneSmegGLG8s49PSVhEu"
+    + "ebLiuXZiAKsFDl9SjAQ8LWwyfMDSYB2w3oMUGmVGcaAtpXIOQRpob6F4swTgPZMidyWu6map+bkUKBMGJZK39CvycYdA//tUxFWAAAABpBQAACEZLaJDFNAA"
+    + "yAeoUT5a//Vzhogs3HHL5uds3e666H5uM2XiIHnQNAcAdS/1ZdIbqyACKDAVQcjAFJJRZCUmi8tgkXnCkfsCMLARz0AgICCiVUZVAVZmPz9Qpepsf9UgIcKx"
+    + "/qR3BgIVQVDThFDuRJB3HuBkFTH+2yd/6gaPLBU6osDQFBUFlbpkRhEwAAAAkwWdWlwHiQVmYC5GSl21TwMLbu7gRDloVRx3ru6+o7XanlHP//tUxIeAEQU9"
+    + "hfmZsBFok2z7mDAAmax95n/f5Pq+XXedks1O9bTq8/MRkFQCy1CkLO26H2IUjJfVL4ieulAKjxCgOGywoocRmrCAIJSUdnAC7BWWRdFMIxYkRoFKuzfOkri9"
+    + "MKEnKnk40JRUEVDYoIhYRExpiKoKjIgZgKiEVAKBRETKn0WR20HtA55IcsQkySWRh9hktvGUVsx8Y+Mv1GmbqsiRMTYvF/kv0ofIfKuCfW/8vi1155X9e8/9"
+    + "1v9S//tUxGuAC+CtV/TzAAInLKlzHpABSX/xTZq5nyruoy8Etvv9oWUFPsBABMvTRJyXE0UNNEyTtLaLaJqLiXFUyPlAwCSc0iRNOJJVVb+8zMzn///aiRKf"
+    + "/+1EjoNPyUGgaLA0DQ49UDQNHcGj2VBWCoa/+WBoO//xEFUXNLk8E0JYwjfE3HGZD0lYm5L2IggmhLB3aCQAAKEoJgHEdQ2ZiWT2iQJCjKUp03vl/ylJve9J"
+    + "ve80pS/0WOa2vXuc2vfx//tUxEyDylh/KxzzAAAAADSAAAAEYscvNFjmtr/35mZmb0697zSlLzSlJve/Te95pSl/ospra99zm17+MLHHggcB9/10KhKJRaJR"
+    + "aLRaJBIAwGAP1eh4GQQz9zeKIff5oKga8XHoXAxiE48CmgHARhH+dHuQQrRu+b9MpJJnSn+9BBjc4znJt/dq3aRC+ZpKmn//ro1q///+cs6FRolN9rrdtttt"
+    + "tthsplKRBZqPxbamFZI8khzUqciHJrb/KZPl//tUxHiDwAABpAAAACAAADSAAAAEJEwNSqs3PlYbBwwYn00zQvG5qo3dmZJBMr3omVbJ60hlxmx2GB0Kl9Rk"
+    + "hPuxkB1gEsBuMQSFKGxqmyvfm+yhQYY3EPC2Argn0Mb290W12QvE7pl8h58mC4ak+Ryv///NSHCEgtgNggSQc8LYDwT5FyaNM6SRd1dmZoVJa0mgTAhDUB2h"
+    + "RMwmAS0rJCIQE5+HZYJ5LA/0gYRERD33V3oOuLe/ef05a5n/77i2//tUxM4DwAABpAAAACHYpA8CnsAA/8f9/TTrioKnbtrmBctWGjqv/nv1/noaPFQVO8qS"
+    + "lzQWVmQapZAgABahZAY55F0JcwFtOk5WRTuTDGaxcUBUfIhFxbNRCjoHtRrM3/TdVp//lHf89/qzczI7HMzuWsNobhAWc12LMq+zL1YD89d9Kimgco2klUm6"
+    + "JBAAHec2BH0rQ8g4TgYvD8zVDCIUNmjsVxHwgwAgRWwKgSCCTA6tPIfLHSGJmca2j48s//tUxOgACwUtT7j2gBJbLG43HyJCJZoTDiBHclDvQTKSCHg3c9xN"
+    + "Lj//OPlPTIPNlD7kyZF//9vhlrwlqPQOqtv+P+jy7Ych506fvONhRk8//HwbGkkytKFOJaicLhLPHXfk2//9dAwCAQUk4KAdNIotVPOq7MdXpf9XqqpRgIBA"
+    + "0ueET+oGip0FVB0SxK74iUeEqjwNHuoGgKGwVO8qCpYOA0/qPTtUSrDX5apMQU1FMy45OS41qqqqqqqqqqqq//tUxMYACoCfYfzFgBFFlCj6noAAqqqqqqqq"
+    + "qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq"
+    + "qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq//tUxMiAEY1PN5mFgAEX"
+    + "i1tDjDAAqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq"
+    + "qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq";
+  var clickSound = new Audio(CLICK_SOUND_SRC);
+  clickSound.preload = "auto";
+  var lastClickSoundAt = 0;
+  function playClickSound(){
+    var nowMs = Date.now();
+    if(nowMs - lastClickSoundAt < 45) return;
+    lastClickSoundAt = nowMs;
+    try{
+      var s = clickSound.cloneNode();
+      var p = s.play();
+      if(p && p.catch) p.catch(function(){});
+    }catch(err){ /* sound is a nicety — never break a click for it */ }
+  }
+  document.addEventListener("click", function(e){
+    var el = e.target;
+    if(!el || !el.closest) return;
+    var btn = el.closest("button, .btn, a[href], input[type='button'], " +
+      "input[type='submit'], input[type='reset'], [role='button'], " +
+      "[role='link'], [role='tab'], [role='menuitem']");
+    if(!btn || btn.disabled || btn.getAttribute("aria-disabled") === "true") return;
+    playClickSound();
+  }, true);
+
+  /* ---------- AI chatbot ----------
+     Default: free no-key engines tried one after another until one
+     answers — Kilo AI, LLM7, a second Kilo model, Free.ai, then
+     Pollinations AI. Each free service has its own per-network
+     limit, so one being busy or finished no longer stops the chat;
+     only when every free engine fails is the visitor asked for a
+     Groq key. Optional engine: Groq chat models, using the
+     visitor's own free Groq key — the same key saved for Groq
+     captions. Chat history lives only in this page visit. */
+  var chatHistory = [];
+  var chatBusy = false;
+  var chatWelcomed = false;
+  /* Set when every free engine fails to reply: the Groq key box
+     then stays open inside the chat until a key is saved. */
+  var chatGroqBoxForced = false;
+  var CHAT_SYSTEM =
+    "You are Blue Berry AI, the friendly assistant on Clopish " +
+    "(aiwithreze.github.io/clopish), a free clipping studio by " +
+    "@ai_with_reze. On Clopish, anyone can upload a video, trim it, " +
+    "add word-by-word AI captions (Groq Whisper Large with a free " +
+    "Groq key, or in-browser Whisper with no key), pick caption " +
+    "styles, and export a 9:16 clip for Shorts and Reels — free, " +
+    "no login. Help with anything: clipping, captions, hooks, " +
+    "scripts, titles, hashtags, and general questions. Reply in " +
+    "the same language and script the user writes in (English, " +
+    "Hindi, or Hinglish in Roman script). Be warm and clear, keep " +
+    "answers reasonably short unless the user asks for detail, and " +
+    "never invent features Clopish does not have.";
+
+  function chatEngine(){
+    return $("aiChatEngine").value;
+  }
+  function chatIsGroq(){
+    return chatEngine().indexOf("groq:") === 0;
+  }
+  function scrollChatToEnd(){
+    var box = $("aiChatMessages");
+    box.scrollTop = box.scrollHeight;
+  }
+  function addChatMsg(role, text){
+    var wrap = document.createElement("div");
+    wrap.className = "ai-msg " + role;
+    var who = document.createElement("span");
+    who.className = "ai-msg-who";
+    who.textContent = role === "user" ? "YOU" : "BLUE BERRY AI 🫐";
+    var body = document.createElement("p");
+    body.className = "ai-msg-body";
+    body.textContent = text;
+    wrap.appendChild(who);
+    wrap.appendChild(body);
+    $("aiChatMessages").appendChild(wrap);
+    scrollChatToEnd();
+    return wrap;
+  }
+  function addChatTyping(){
+    var wrap = document.createElement("div");
+    wrap.className = "ai-msg bot";
+    wrap.innerHTML = '<span class="ai-msg-who">BLUE BERRY AI 🫐</span>' +
+      '<p class="ai-msg-body"><span class="ai-typing" aria-label="Thinking">' +
+      "<i></i><i></i><i></i></span></p>";
+    $("aiChatMessages").appendChild(wrap);
+    scrollChatToEnd();
+    return wrap;
+  }
+  function syncChatEngineUI(){
+    var groq = chatIsGroq();
+    $("aiChatGroqBox").hidden = !(groq || chatGroqBoxForced);
+    if(!groq && chatGroqBoxForced && !getGroqKey()){
+      $("aiChatGroqStatus").innerHTML =
+        "Add your <b>free Groq API key</b> to keep chatting. Paste it " +
+        "here and it stays saved in this browser — the same key also " +
+        "powers Groq captions.";
+    }
+    if(groq){
+      var modelName = chatEngine().indexOf("120b") !== -1
+        ? "Groq GPT-OSS 120B" : "Groq GPT-OSS 20B";
+      $("aiChatStatus").textContent = modelName + " · Your free Groq key";
+      $("aiChatFoot").textContent =
+        "Groq answers with your own free key — it stays saved in this browser only.";
+      $("aiChatGroqStatus").innerHTML = getGroqKey()
+        ? "<b>✓ Groq key saved</b> on this device — you are ready to chat."
+        : "Groq needs your <b>free API key</b> once. Paste it here and it " +
+          "stays saved in this browser — the same key also powers Groq captions.";
+    }else{
+      var freeNames = {
+        "free-auto":"Auto Free AI", "kilo":"Kilo AI", "llm7":"LLM7",
+        "pollinations":"Pollinations AI", "freeai":"Free.ai"
+      };
+      $("aiChatStatus").textContent =
+        (freeNames[chatEngine()] || "Free AI") + " · Free, no key needed";
+      $("aiChatFoot").textContent =
+        "Free AI, no key and no login. If one free engine is busy, " +
+        "the next one answers automatically; switch to Groq above " +
+        "for faster answers.";
+    }
+  }
+  function welcomeChat(){
+    if(chatWelcomed) return;
+    chatWelcomed = true;
+    addChatMsg("bot",
+      "Hi! I am Blue Berry AI 🫐 Ask me anything — viral hooks, reel " +
+      "scripts, titles, hashtags, or how to make clips and captions " +
+      "here. I run free with no key; pick a Groq model above if you " +
+      "have your own free Groq key for faster answers.");
+  }
+  function openChat(){
+    $("aiChatWindow").hidden = false;
+    $("aiChatBtn").setAttribute("aria-expanded", "true");
+    $("aiChatBtn").setAttribute("aria-label", "Close Blue Berry AI chat");
+    syncChatEngineUI();
+    welcomeChat();
+    scrollChatToEnd();
+    $("aiChatInput").focus({ preventScroll:true });
+  }
+  function closeChat(){
+    $("aiChatWindow").hidden = true;
+    $("aiChatBtn").setAttribute("aria-expanded", "false");
+    $("aiChatBtn").setAttribute("aria-label", "Open Blue Berry AI chat");
+  }
+  $("aiChatBtn").addEventListener("click", function(){
+    if($("aiChatWindow").hidden) openChat();
+    else closeChat();
+  });
+  $("aiChatClose").addEventListener("click", function(){
+    closeChat();
+    $("aiChatBtn").focus();
+  });
+  document.addEventListener("keydown", function(e){
+    if(e.key === "Escape" && !$("aiChatWindow").hidden) closeChat();
+  });
+  $("aiChatClear").addEventListener("click", function(){
+    if(chatBusy) return;
+    chatHistory = [];
+    chatWelcomed = false;
+    $("aiChatMessages").innerHTML = "";
+    $("aiChatQuick").style.display = "";
+    welcomeChat();
+    $("aiChatInput").focus({ preventScroll:true });
+  });
+  $("aiChatEngine").addEventListener("change", function(){
+    syncChatEngineUI();
+    if(chatIsGroq() && !getGroqKey()) $("aiChatGroqKey").focus();
+    else $("aiChatInput").focus({ preventScroll:true });
+  });
+  $("aiChatGroqSave").addEventListener("click", function(){
+    var key = $("aiChatGroqKey").value.trim();
+    if(!key){
+      $("aiChatGroqStatus").innerHTML =
+        "Paste your Groq key first — or tap <b>Create a free Groq key</b> below.";
+      $("aiChatGroqKey").focus();
+      return;
+    }
+    if(key.indexOf("gsk_") !== 0){
+      $("aiChatGroqStatus").innerHTML =
+        "That does not look like a Groq key — it usually starts with " +
+        "<b>gsk_</b>. Copy the full key from console.groq.com/keys.";
+      $("aiChatGroqKey").focus();
+      return;
+    }
+    storeGroqKey(key);
+    var editorInput = $("groqKey");
+    if(editorInput) editorInput.value = key;
+    updateGroqKeyStatus();
+    syncGroqStatus();
+    $("aiChatGroqKey").value = "";
+    /* Key saved after the free limit stopped the chat: switch the
+       engine to Groq so the next message is answered right away. */
+    chatGroqBoxForced = false;
+    if(!chatIsGroq()) $("aiChatEngine").value = "groq:openai/gpt-oss-120b";
+    syncChatEngineUI();
+    addChatMsg("bot", "✓ Groq key saved on this device. Ask me anything — Groq will answer now.");
+    $("aiChatInput").focus({ preventScroll:true });
+  });
+  $("aiChatGroqKey").addEventListener("keydown", function(e){
+    if(e.key === "Enter"){ e.preventDefault(); $("aiChatGroqSave").click(); }
+  });
+
+  function fetchWithTimeout(url, options, ms){
+    var controller = ("AbortController" in window) ? new AbortController() : null;
+    var timer = null;
+    if(controller){
+      options.signal = controller.signal;
+      timer = setTimeout(function(){ controller.abort(); }, ms);
+    }
+    return fetch(url, options).then(function(res){
+      if(timer) clearTimeout(timer);
+      return res;
+    }, function(err){
+      if(timer) clearTimeout(timer);
+      throw err;
+    });
+  }
+  function chatMessagesPayload(){
+    return [{ role:"system", content:CHAT_SYSTEM }]
+      .concat(chatHistory.slice(-12));
+  }
+  /* Free no-key engines, in the order they are tried. All of them
+     are OpenAI-compatible chat endpoints except Pollinations, which
+     answers with plain text. "unused" is LLM7's documented
+     placeholder for anonymous use — it is not anyone's key. */
+  var FREE_CHAT_ENGINES = [
+    { id:"kilo", label:"Kilo AI",
+      url:"https://api.kilo.ai/api/gateway/v1/chat/completions",
+      model:"kilo-auto/small", key:"", maxTokens:1000, timeout:45000 },
+    { id:"llm7", label:"LLM7",
+      url:"https://api.llm7.io/v1/chat/completions",
+      model:"gpt-oss:20b", key:"unused", maxTokens:800, timeout:30000 },
+    { id:"kilo-solar", label:"Kilo AI",
+      url:"https://api.kilo.ai/api/gateway/v1/chat/completions",
+      model:"upstage/solar-mini-4-5-free", key:"", maxTokens:1000,
+      timeout:45000 },
+    { id:"freeai", label:"Free.ai",
+      url:"https://api.free.ai/v1/chat/completions",
+      model:"auto", key:"", maxTokens:600, timeout:40000 },
+    { id:"pollinations", label:"Pollinations AI",
+      url:"https://text.pollinations.ai/",
+      model:"openai", key:"", maxTokens:0, timeout:45000 }
+  ];
+  function cleanChatReply(text){
+    return String(text || "")
+      .replace(/<think>[\s\S]*?<\/think>/g, "").trim();
+  }
+  async function askFreeEngine(engine){
+    var headers = { "Content-Type":"application/json" };
+    if(engine.key) headers["Authorization"] = "Bearer " + engine.key;
+    var payload = { model:engine.model, messages:chatMessagesPayload() };
+    if(engine.id !== "pollinations"){
+      payload.temperature = 0.7;
+      payload.max_tokens = engine.maxTokens;
+    }
+    var res = await fetchWithTimeout(engine.url, {
+      method:"POST", headers:headers, body:JSON.stringify(payload)
+    }, engine.timeout);
+    if(engine.id === "pollinations"){
+      var text = cleanChatReply(await res.text());
+      if(!res.ok || /^free limit/i.test(text) ||
+         /payment required/i.test(text) || !text)
+        throw new Error(engine.label + " could not answer (" +
+          res.status + ").");
+      return text;
+    }
+    var data = null;
+    try{ data = await res.json(); }catch(err){ data = null; }
+    if(!res.ok)
+      throw new Error(engine.label + " could not answer (" +
+        res.status + ").");
+    var message = data && data.choices && data.choices[0]
+      ? data.choices[0].message : null;
+    var content = message ? message.content : "";
+    if(content && typeof content !== "string" && content.length){
+      content = content.map(function(part){
+        return part && part.text ? part.text : "";
+      }).join("");
+    }
+    var reply = cleanChatReply(content);
+    if(!reply)
+      throw new Error(engine.label + " sent an empty reply.");
+    return reply;
+  }
+  /* Try the free engines one after another until one answers. If
+     the visitor picked a specific free engine above, that one goes
+     first and the rest stay as automatic backup, so a busy limit
+     on one service never leaves the chat with no reply. */
+  async function askFreeChain(){
+    var picked = chatEngine();
+    var order = FREE_CHAT_ENGINES.slice();
+    if(picked !== "free-auto"){
+      order.sort(function(a, b){
+        return (a.id === picked ? 0 : 1) - (b.id === picked ? 0 : 1);
+      });
+    }
+    var lastErr = null;
+    for(var i = 0; i < order.length; i++){
+      try{
+        return await askFreeEngine(order[i]);
+      }catch(err){
+        lastErr = err;
+      }
+    }
+    throw lastErr || new Error("No free AI engine could answer.");
+  }
+  async function askGroq(modelOverride){
+    var key = getGroqKey();
+    var model = modelOverride || chatEngine().slice("groq:".length);
+    var res;
+    try{
+      res = await fetchWithTimeout("https://api.groq.com/openai/v1/chat/completions", {
+        method:"POST",
+        headers:{
+          "Content-Type":"application/json",
+          "Authorization":"Bearer " + key
+        },
+        body:JSON.stringify({
+          model:model,
+          messages:chatMessagesPayload(),
+          temperature:0.7,
+          max_completion_tokens:1200
+        })
+      }, 60000);
+    }catch(err){
+      if(err && err.name === "AbortError")
+        throw new Error("Groq took too long to answer — check your connection and try again.");
+      throw new Error("Could not reach Groq — check your internet connection and try again.");
+    }
+    var data = null;
+    try{ data = await res.json(); }catch(err){ data = null; }
+    if(!res.ok){
+      if(res.status === 401 || res.status === 403)
+        throw new Error("Groq rejected that API key — paste the full key " +
+          "from console.groq.com/keys above, then try again.");
+      if(res.status === 429)
+        throw new Error("Groq's free limit is busy right now — wait a minute and try again.");
+      throw new Error("Groq could not answer (error " + res.status + ") — please try again.");
+    }
+    var reply = data && data.choices && data.choices[0] &&
+      data.choices[0].message ? data.choices[0].message.content : "";
+    reply = String(reply || "").replace(/<think>[\s\S]*?<\/think>/g, "").trim();
+    if(!reply) throw new Error("Groq sent an empty reply — please try again.");
+    return reply;
+  }
+  /* Every free engine failed to reply and no Groq key is saved:
+     say so plainly and open the Groq key box right here in the
+     chat. This is the only point where a key is asked for. */
+  function showChatFreeLimit(){
+    chatGroqBoxForced = true;
+    syncChatEngineUI();
+    addChatMsg("error",
+      "Free limit finished. Add your free Groq key to continue chatting.");
+    $("aiChatGroqKey").focus();
+  }
+  async function sendChat(text){
+    text = (text || "").trim();
+    if(!text || chatBusy) return;
+    if(chatIsGroq() && !getGroqKey()){
+      syncChatEngineUI();
+      addChatMsg("error",
+        "Groq needs your free API key first — paste it in the box above, " +
+        "or switch back to Auto Free AI, which needs no key at all.");
+      $("aiChatGroqKey").focus();
+      return;
+    }
+    chatBusy = true;
+    $("aiChatSend").disabled = true;
+    $("aiChatQuick").style.display = "none";
+    addChatMsg("user", text);
+    chatHistory.push({ role:"user", content:text });
+    var typing = addChatTyping();
+    var freeFailed = false;
+    try{
+      var reply;
+      if(chatIsGroq()){
+        reply = await askGroq();
+      }else{
+        try{
+          reply = await askFreeChain();
+        }catch(freeErr){
+          /* Every free engine failed. If this visitor saved a Groq
+             key, let Groq answer instead of leaving them with no
+             reply. With no key saved, show the free-limit message
+             and open the Groq key box in the chat. */
+          if(!getGroqKey()){
+            freeFailed = true;
+            throw freeErr;
+          }
+          reply = "(Free AI was busy, so Groq answered.)\n\n" +
+            await askGroq("openai/gpt-oss-120b");
+        }
+      }
+      typing.remove();
+      chatHistory.push({ role:"assistant", content:reply });
+      addChatMsg("bot", reply);
+    }catch(err){
+      typing.remove();
+      chatHistory.pop();
+      if(freeFailed) showChatFreeLimit();
+      else addChatMsg("error", err && err.message ? err.message :
+        "Something went wrong — please try again.");
+    }finally{
+      chatBusy = false;
+      $("aiChatSend").disabled = false;
+      if(freeFailed) $("aiChatGroqKey").focus();
+      else $("aiChatInput").focus({ preventScroll:true });
+    }
+  }
+  function autoGrowChatInput(){
+    var input = $("aiChatInput");
+    input.style.height = "auto";
+    input.style.height = Math.min(input.scrollHeight, 124) + "px";
+  }
+  $("aiChatForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    var input = $("aiChatInput");
+    var text = input.value;
+    if(!text.trim() || chatBusy) return;
+    if(chatIsGroq() && !getGroqKey()){ sendChat(text); return; }
+    input.value = "";
+    autoGrowChatInput();
+    sendChat(text);
+  });
+  $("aiChatInput").addEventListener("keydown", function(e){
+    if(e.key === "Enter" && !e.shiftKey){
+      e.preventDefault();
+      $("aiChatForm").requestSubmit();
+    }
+  });
+  $("aiChatInput").addEventListener("input", autoGrowChatInput);
+  $("aiChatQuick").addEventListener("click", function(e){
+    var btn = e.target.closest ? e.target.closest("button[data-prompt]") : null;
+    if(btn) sendChat(btn.getAttribute("data-prompt"));
+  });
+  syncChatEngineUI();
 
   renderProjects();
   syncGroqStatus();
