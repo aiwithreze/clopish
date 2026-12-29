@@ -1150,8 +1150,7 @@
   function decodeToMono16k(arrayBuffer){
     var AC = window.AudioContext || window.webkitAudioContext;
     if(!AC) return Promise.reject(new Error("Web Audio is not supported in this browser — try Chrome."));
-    var ctx;
-    try{ ctx = new AC({ sampleRate: 16000 }); }catch(err){ ctx = new AC(); }
+    var ctx = new AC();
     function closeCtx(){ if(ctx.close) ctx.close().catch(function(){}); }
     return new Promise(function(resolve, reject){
       var p;
@@ -1159,15 +1158,22 @@
       catch(err){ reject(err); return; }
       if(p && p.catch) p.catch(reject);
     }).then(function(buffer){
-      if(buffer.sampleRate === 16000 && buffer.numberOfChannels === 1){
-        var mono = buffer.getChannelData(0).slice();
-        closeCtx();
-        return mono;
+      /* Mix every channel down to mono ourselves at the native rate,
+         then resample to 16 kHz — no reliance on the browser's
+         channel interpretation when rendering stereo to one channel. */
+      var n = buffer.length, ch = buffer.numberOfChannels;
+      var mono = new Float32Array(n);
+      for(var c = 0; c < ch; c++){
+        var data = buffer.getChannelData(c);
+        for(var i = 0; i < n; i++) mono[i] += data[i] / ch;
       }
+      if(buffer.sampleRate === 16000){ closeCtx(); return mono; }
       var OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
       var off = new OAC(1, Math.max(1, Math.ceil(buffer.duration * 16000)), 16000);
+      var monoBuf = off.createBuffer(1, n, buffer.sampleRate);
+      monoBuf.copyToChannel(mono, 0);
       var src = off.createBufferSource();
-      src.buffer = buffer;
+      src.buffer = monoBuf;
       src.connect(off.destination);
       src.start(0);
       return off.startRendering().then(function(rendered){
@@ -1328,7 +1334,7 @@
   function normalizeAiWords(out, s, e){
     var list = [];
     ((out && out.chunks) || []).forEach(function(c){
-      var text = (c.text || "").trim();
+      var text = (c.text || "").replace(/<\|[^|]*\|>/g, " ").trim();
       if(!text) return;
       var ts = c.timestamp || [0, 0];
       var start = s + (+ts[0] || 0);
@@ -1417,13 +1423,19 @@
       setAiProgress(null, "Reading the audio from your video…");
       var samples = await extractClipAudio(currentFile, s, e);
       var peak = 0;
-      for(var i = 0; i < samples.length; i += 7){
+      for(var i = 0; i < samples.length; i++){
         var a = Math.abs(samples[i]);
         if(a > peak) peak = a;
       }
       if(peak < 0.002){
         throw new Error("No clear audio was found in this clip — check the video " +
           "has sound and the speech is loud enough, or type the captions yourself.");
+      }
+      /* Normalize to a healthy level (peak ~0.95): quiet or uneven
+         recordings otherwise transcribe as silence. */
+      if(peak > 0.001 && Math.abs(peak - 0.95) > 0.02){
+        var gain = 0.95 / peak;
+        for(var j = 0; j < samples.length; j++) samples[j] *= gain;
       }
       var transcriber = await getTranscriber(modelId);
       var clipSecs = e - s;
@@ -1440,20 +1452,35 @@
       }
       showTranscribing();
       timer = setInterval(showTranscribing, 1000);
-      var opts = {
-        return_timestamps: "word",
-        task: "transcribe",
-        chunk_callback: function(){ doneChunks++; showTranscribing(); }
-      };
-      if(lang !== "auto") opts.language = lang;
-      if(clipSecs > 30){ opts.chunk_length_s = 30; opts.stride_length_s = 5; }
-      var out = await transcriber(samples, opts);
+      /* Word timestamps first (best captions). If that comes back empty
+         — it can, depending on model/host — fall back to segment
+         timestamps, then to plain text, so a clip the AI can hear
+         never ends with "could not hear". Language is only sent when
+         the user picked one; on Auto no language/prompt is forced. */
+      var attempts = ["word", true, false];
+      var list = [];
+      for(var t = 0; t < attempts.length && !list.length; t++){
+        var opts = {
+          task: "transcribe",
+          chunk_length_s: 30,
+          stride_length_s: 5,
+          chunk_callback: function(){ doneChunks++; showTranscribing(); }
+        };
+        if(attempts[t]) opts.return_timestamps = attempts[t];
+        if(lang !== "auto") opts.language = lang;
+        try{
+          var out = await transcriber(samples.slice(), opts);
+          list = normalizeAiWords(out, s, e);
+        }catch(attemptErr){
+          if(t === attempts.length - 1) throw attemptErr;
+        }
+      }
       clearInterval(timer); timer = null;
-      var list = normalizeAiWords(out, s, e);
       if(!list.length){
-        throw new Error("The AI could not hear clear speech in this clip. Try a " +
-          "louder, clearer moment, pick the spoken language above, use the Better " +
-          "model, or type the captions yourself.");
+        throw new Error("The AI could not hear clear speech in this clip " +
+          "(" + Math.round(samples.length / 16000) + "s of audio, peak " +
+          Math.round(peak * 100) + "%). Try picking the spoken language " +
+          "above, use the Better model, or type the captions yourself.");
       }
       timedWords = list;
       capText.value = list.map(function(w){ return w.text; }).join(" ");
