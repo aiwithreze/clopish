@@ -4,6 +4,13 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
+<meta name="referrer" content="strict-origin-when-cross-origin" />
+<!-- Content-Security-Policy: this one file uses inline script/style and
+     talks to the caption/chat/link services below, so those stay allowed;
+     arbitrary external scripts, plugins, a hijacked <base> and form posts
+     to other sites are blocked. connect-src keeps https: because a pasted
+     direct video link can live on any host. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https: wss://*.supabase.co; worker-src 'self' blob:; manifest-src 'self' blob: data:; object-src 'none'; base-uri 'self'; form-action 'self'" />
 <!-- PWA / Add to Home Screen: the Clopish logo, favicon, apple-touch-icon
      and the web app manifest are all embedded in this single file (data URIs
      + a manifest built below), so the home-screen icon is the purple
@@ -62,7 +69,7 @@
 <title>Clopish — Clipping Studio</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Manrope:wght@200..800&family=Anton&family=Bebas+Neue&family=Caveat:wght@700&family=Archivo:wght@800;900&family=Bungee&family=Luckiest+Guy&family=Poppins:wght@700;800&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Manrope:wght@200..800&family=Anton&family=Bebas+Neue&family=Caveat:wght@700&family=Archivo:wght@800;900&family=Bungee&family=Luckiest+Guy&family=Poppins:wght@700;800&family=JetBrains+Mono:wght@700;800&display=swap" rel="stylesheet" />
 <style>
   * { box-sizing: border-box; }
   :root{
@@ -243,6 +250,42 @@
   .hero-err.show{ display:block; }
   .hero-err.ok{ color:#f9a8d4; }
   html[data-theme="light"] .hero-err.ok{ color:#db2777; }
+  /* paste-a-link box under the hero upload box */
+  .link-box{
+    position:relative; z-index:3; max-width:620px; margin:18px auto 0; text-align:left;
+    background:linear-gradient(160deg, rgba(62,36,120,.55), rgba(20,12,46,.7));
+    border:1px solid rgba(192,150,255,.35); border-radius:22px; padding:14px 16px 12px;
+    box-shadow:0 18px 50px rgba(80,30,180,.35), inset 0 1px 0 rgba(255,255,255,.1);
+  }
+  .link-or{ display:block; text-align:center; color:#c4b5fd; font-size:.78rem;
+    font-weight:800; letter-spacing:.14em; text-transform:uppercase; margin-bottom:10px; }
+  .link-row{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .link-row svg{ flex:0 0 20px; color:#a79fc4; }
+  .link-row input{ flex:1 1 190px; min-width:0; background:rgba(6,3,18,.55);
+    border:1px solid rgba(192,150,255,.35); border-radius:999px; color:#fff;
+    font-family:inherit; font-size:.98rem; padding:12px 16px; min-height:48px; }
+  .link-row input::placeholder{ color:#8f84b8; }
+  .link-row input:focus{ outline:none; border-color:#c084fc;
+    box-shadow:0 0 0 3px rgba(192,132,252,.3); }
+  .link-btn{ flex:0 0 auto; padding:13px 20px; min-height:48px; justify-content:center; }
+  .link-btn:disabled{ opacity:.65; transform:none; }
+  .link-note{ margin:10px 2px 0; color:var(--mut); font-size:.82rem; line-height:1.55; }
+  @media (max-width:560px){
+    .link-btn{ flex:1 1 100%; }
+  }
+  html[data-theme="light"] .link-box{
+    background:linear-gradient(160deg,#ffffff,#efe9ff);
+    border-color:rgba(124,58,237,.28);
+    box-shadow:0 18px 44px rgba(124,58,237,.18), inset 0 1px 0 #fff; }
+  html[data-theme="light"] .link-or{ color:#7c3aed; }
+  html[data-theme="light"] .link-row svg{ color:#8a7fb5; }
+  html[data-theme="light"] .link-row input{ background:#fff; color:var(--txt);
+    border-color:rgba(124,58,237,.3); }
+  /* dashboard fallback when a link cannot load in the browser */
+  .link-fallback{ display:flex; justify-content:center; gap:10px; flex-wrap:wrap;
+    margin-top:14px; }
+  .link-fallback[hidden]{ display:none; }
+  .link-fallback .btn{ padding:12px 20px; }
 
   /* ---------- sections ---------- */
   section{ padding:86px 0 10px; position:relative; }
@@ -393,11 +436,17 @@
     background:rgba(6,3,18,.75); }
   .tpl-card .tc-name span{ display:block; font-size:.68rem; letter-spacing:.1em; color:var(--mut); margin-top:2px; }
   .phone{
-    width:min(356px,92vw); margin:0 auto; aspect-ratio:9/16; border-radius:40px; position:relative;
+    width:min(356px,100%); margin:0 auto; aspect-ratio:9/16; border-radius:40px; position:relative;
     background:linear-gradient(165deg,#3b1470,#12062e 55%,#1e0a44); overflow:hidden;
     border:1px solid rgba(192,150,255,.5);
     box-shadow:0 34px 90px rgba(90,35,200,.55), inset 0 0 0 6px rgba(0,0,0,.55);
+    transition:width .25s ease, border-radius .25s ease;
   }
+  /* clip formats: the preview frame itself changes shape */
+  .phone.fmt-16x9{ width:min(640px,100%); aspect-ratio:16/9; border-radius:28px; }
+  .phone.fmt-1x1{ width:min(440px,100%); aspect-ratio:1/1; border-radius:32px; }
+  .phone.has-video{ touch-action:none; }
+  .phone.vid-dragging{ cursor:grabbing; }
   .phone video{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:none; }
   .phone.has-video video{ display:block; }
   .phone .demo{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; padding:24px; text-align:center; color:#fff; }
@@ -511,9 +560,156 @@
   .kind-gradient .w.on{ background:linear-gradient(92deg,#f472b6,#a855f7 55%,#38bdf8);
     -webkit-background-clip:border-box; background-clip:border-box; color:#fff; }
   @media (prefers-reduced-motion: reduce){ .kind-pop .w.on{ animation:none; } }
+  /* Boxed Bold: every word on a black box, spoken word in accent */
+  .kind-box .w{ background:#000; color:#fff; text-shadow:none;
+    border-radius:.12em; padding:.02em .18em; }
+  .kind-box .w.on{ background:var(--cap-accent,#facc15); color:#111; }
+  /* Outline Pop: hollow letters, spoken word filled + glowing */
+  .kind-outline .w{ color:transparent;
+    -webkit-text-stroke:2px var(--cap-accent,#38bdf8); text-shadow:none; }
+  .kind-outline .w.on{ background:transparent; color:#fff;
+    -webkit-text-stroke:0;
+    text-shadow:0 0 10px var(--cap-accent,#38bdf8),2px 2px 0 #000; }
+  /* Marker Swipe: spoken word under a highlighter swipe */
+  .kind-marker .w{ border-radius:.1em; padding:0 .14em; }
+  .kind-marker .w.on{ background:var(--cap-accent,#a3e635); color:#1a2e05;
+    box-shadow:.08em 0 0 var(--cap-accent,#a3e635),
+      -.08em 0 0 var(--cap-accent,#a3e635); }
+  /* Retro Mono: terminal green on black */
+  .kind-mono{ font-family:"JetBrains Mono",ui-monospace,monospace;
+    text-transform:none; }
+  .kind-mono .w{ background:#000; color:#4ade80; text-shadow:none;
+    border-radius:.1em; padding:.02em .16em; }
+  .kind-mono .w.on{ background:#4ade80; color:#052e12; }
+  /* Hook title banner at the top of the frame */
+  .hook-overlay{ position:absolute; left:50%; top:9%; z-index:4;
+    transform:translateX(-50%); width:max-content;
+    max-width:calc(100% - 36px); text-align:center;
+    font-family:"Archivo",sans-serif; font-weight:900;
+    font-size:clamp(17px,5.2vw,26px); line-height:1.15;
+    text-transform:uppercase; color:#fff;
+    background:rgba(13,5,36,.78); border:2px solid var(--pur2);
+    border-radius:14px; padding:.42em .7em;
+    box-shadow:0 14px 34px rgba(0,0,0,.55);
+    overflow-wrap:anywhere; pointer-events:none; }
+  .hook-overlay[hidden]{ display:none; }
+  .phone.has-selected .hook-overlay{ display:none; }
+  /* Split / blur-background layouts: second copy of the video */
+  .phone.has-video #vid2{ display:none; }
+  .phone.has-video.layout-split #vid2,
+  .phone.has-video.layout-blur #vid2{ display:block; }
+  .phone.layout-blur #vid2{ filter:blur(26px) brightness(.55);
+    transform:scale(1.25); }
+  /* Multi-clip candidate cards */
+  .clip-list{ display:grid; gap:9px; margin-top:10px; }
+  .clip-card{ display:flex; gap:10px; align-items:flex-start;
+    border:1px solid var(--line); border-radius:16px; padding:11px 12px;
+    background:rgba(255,255,255,.04); text-align:left; width:100%;
+    color:inherit; font-family:inherit; cursor:pointer; }
+  .clip-card.on{ border-color:#c084fc;
+    background:rgba(139,92,246,.16); }
+  .clip-card .clip-check{ flex:0 0 auto; width:24px; height:24px;
+    border-radius:8px; border:2px solid var(--line);
+    display:grid; place-items:center; font-weight:900; color:#fff;
+    margin-top:1px; }
+  .clip-card.on .clip-check{ background:linear-gradient(120deg,#a855f7,#7c3aed);
+    border-color:transparent; }
+  .clip-card b{ display:block; font-size:.94rem; line-height:1.35;
+    overflow-wrap:anywhere; }
+  .clip-card span{ display:block; color:var(--mut); font-size:.82rem;
+    margin-top:2px; line-height:1.45; }
+  .dl-list{ display:grid; gap:9px; margin-top:12px; }
+  .dl-list a{ justify-content:center; }
+  .text-input{ width:100%; min-height:48px; border-radius:12px;
+    padding:11px 13px; background:rgba(6,3,18,.88); color:#fff;
+    border:1px solid var(--line); font-family:inherit; font-size:1rem; }
+  .text-input:focus{ outline:2px solid #8b5cf6; border-color:transparent; }
+  /* ---- PeakCut-style Studio: dark black-purple, three columns ----
+     Left: link + upload + AI clips grid. Centre: 9:16 preview.
+     Right: caption styles, format, zoom, export (all panels
+     stacked, rail tabs scroll to them). */
+  .editor.peakcut{ --txt:#f4f1ff; --mut:#a79fc4;
+    --line:rgba(168,130,255,.28); color:#f4f1ff;
+    background:linear-gradient(165deg,#0d0721,#030208 62%);
+    border-color:rgba(168,130,255,.38);
+    box-shadow:0 34px 90px rgba(76,29,149,.5); }
+  html[data-theme="light"] .editor.peakcut{
+    background:linear-gradient(165deg,#0d0721,#030208 62%);
+    border-color:rgba(168,130,255,.38); }
+  .editor.peakcut .editor-main{
+    grid-template-columns:332px minmax(0,1fr) 392px;
+    grid-template-areas:"left stage rail" "left stage inspector";
+    grid-template-rows:auto minmax(0,1fr); }
+  .pc-left{ grid-area:left; padding:20px; min-width:0;
+    border-right:1px solid rgba(168,130,255,.2);
+    background:rgba(8,4,24,.72); max-height:880px; overflow-y:auto; }
+  .editor.peakcut .stage{ grid-area:stage; }
+  .editor.peakcut .rail{ grid-area:rail; flex-direction:row;
+    border-right:0; border-bottom:1px solid rgba(168,130,255,.2);
+    background:rgba(8,4,24,.72); padding:10px; }
+  .editor.peakcut .rail-btn{ flex:1 1 0; min-width:0; color:#bdb2e2; }
+  .editor.peakcut .inspector{ grid-area:inspector;
+    background:rgba(10,5,30,.78); }
+  html[data-theme="light"] .editor.peakcut .rail,
+  html[data-theme="light"] .editor.peakcut .inspector,
+  html[data-theme="light"] .editor.peakcut .pc-left{
+    background:rgba(8,4,24,.85); }
+  html[data-theme="light"] .editor.peakcut .stage{
+    background:
+      radial-gradient(560px 380px at 50% 38%, rgba(124,58,237,.3), transparent 70%),
+      repeating-linear-gradient(0deg, rgba(168,130,255,.06) 0 1px, transparent 1px 44px),
+      repeating-linear-gradient(90deg, rgba(168,130,255,.06) 0 1px, transparent 1px 44px); }
+  html[data-theme="light"] .editor.peakcut .editor-top{
+    background:rgba(8,4,24,.7); }
+  html[data-theme="light"] .editor.peakcut .timeline,
+  html[data-theme="light"] .editor.peakcut .editor-foot{
+    background:rgba(8,4,24,.8); }
+  .editor.peakcut .tool-panel{ display:block;
+    padding-bottom:24px; margin-bottom:24px;
+    border-bottom:1px solid rgba(168,130,255,.16); }
+  .editor.peakcut .tool-panel:last-child{ border-bottom:0; }
+  .pc-left h3{ margin:22px 0 10px; font-size:.82rem;
+    letter-spacing:.14em; color:#d9c8ff; }
+  .pc-link-form{ display:grid; gap:9px; margin-bottom:10px; }
+  .pc-upload{ width:100%; justify-content:center; }
+  .pc-export{ display:flex; align-items:center; gap:12px;
+    flex-wrap:wrap; padding-bottom:16px; margin-bottom:18px;
+    border-bottom:1px solid rgba(168,130,255,.2); }
+  .pc-export span{ color:var(--mut); font-size:.84rem; flex:1 1 140px; }
+  /* AI clips grid cards with score + hook title */
+  .editor.peakcut .clip-list{ grid-template-columns:1fr 1fr; }
+  .clip-thumb{ position:relative; display:block; width:100%;
+    aspect-ratio:9/13; border-radius:12px; overflow:hidden;
+    background:linear-gradient(165deg,#3b1470,#12062e);
+    margin-bottom:8px; }
+  .clip-thumb img{ width:100%; height:100%; object-fit:cover;
+    display:block; }
+  .clip-thumb .clip-play{ position:absolute; inset:0; display:grid;
+    place-items:center; font-size:1.5rem; color:#fff;
+    text-shadow:0 4px 18px rgba(0,0,0,.8); }
+  .clip-score{ position:absolute; top:7px; left:7px; z-index:1;
+    background:linear-gradient(120deg,#a855f7,#7c3aed); color:#fff;
+    font-weight:900; font-size:.78rem; border-radius:999px;
+    padding:3px 9px; box-shadow:0 6px 16px rgba(0,0,0,.5); }
+  .editor.peakcut .clip-card{ flex-direction:column; gap:0;
+    padding:9px; }
+  .editor.peakcut .clip-card .clip-check{ position:absolute; }
+  .clip-card-wrap{ position:relative; }
+  @media (max-width:1180px){
+    .editor.peakcut .editor-main{
+      grid-template-columns:282px minmax(0,1fr) 332px; }
+  }
+  @media (max-width:900px){
+    .editor.peakcut .editor-main{ grid-template-columns:1fr;
+      grid-template-areas:"left" "stage" "rail" "inspector";
+      grid-template-rows:none; }
+    .pc-left{ border-right:0; max-height:none; overflow:visible;
+      border-bottom:1px solid rgba(168,130,255,.2); }
+    .editor.peakcut .inspector{ max-height:none; }
+  }
   .phone-progress{ position:absolute; left:0; right:0; bottom:0; height:5px; background:rgba(255,255,255,.16); z-index:5; }
   .phone-progress i{ display:block; height:100%; width:0%; background:linear-gradient(90deg,#a855f7,#f472b6); }
-  .phone.has-video{ cursor:pointer; }
+  .phone.has-video{ cursor:grab; }
   .play-overlay{
     position:absolute; left:50%; top:50%; z-index:6;
     width:84px; height:84px; border-radius:50%; border:2px solid rgba(255,255,255,.85);
@@ -1748,7 +1944,7 @@
     Hindi or English. Groq Large does it in seconds with your free key,
     Google Gemini works with a free AI Studio key, and Auto Free needs
     no key at all — nothing heavy ever downloads to your phone.</p>
-  <a class="founder-single" href="https://www.instagram.com/ai_with_reze/" target="_blank" rel="noopener" aria-label="Founder on Instagram: @ai_with_reze">
+  <a class="founder-single" href="https://www.instagram.com/ai_with_reze/" target="_blank" rel="noopener noreferrer" aria-label="Founder on Instagram: @ai_with_reze">
     <span class="founder"><span class="ig" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1" fill="#fff" stroke="none"/></svg></span><b>Founder</b> <span class="founder-id">@ai_with_reze</span></span>
   </a>
   <div class="hero-art">
@@ -1765,6 +1961,20 @@
   </div>
   <input type="file" id="fileInput" accept="video/*,.mp4,.mov,.webm,.m4v,.mkv,.3gp" hidden />
 
+  <form class="link-box" id="heroLinkForm">
+    <span class="link-or" aria-hidden="true">or paste a link</span>
+    <div class="link-row">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M10 14a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 10a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>
+      <input id="heroLink" type="url" inputmode="url" autocomplete="off" spellcheck="false"
+             placeholder="Paste YouTube / Instagram link"
+             aria-label="Paste a YouTube or Instagram link" />
+      <button class="btn link-btn" id="heroLinkBtn" type="submit">Clip from link &nbsp;↗</button>
+    </div>
+    <p class="link-note">Paste a YouTube or Instagram link and free public
+      servers try to fetch the video for you (your link is sent to them).
+      If they cannot, download the video and upload it above instead.</p>
+  </form>
+
   <div class="hero-cta">
     <a class="btn light" href="#uploadBox" id="startClipBtn">Start making your clip &nbsp;↗</a>
     <a class="btn ghost" href="#templates">See caption styles ↗</a>
@@ -1772,7 +1982,7 @@
     <button class="btn ghost" id="installHeroBtn" type="button" hidden>⬇ Install Clopish app</button>
   </div>
   <p class="hero-err" id="heroErr" aria-live="polite"></p>
-  <p class="hero-note">Your video stays on your device — only the trimmed clip's audio is sent to the caption engine you pick (Groq, Gemini or the free Auto Free server).</p>
+  <p class="hero-note">Your video stays on your device — only audio is sent to the caption engine you pick (the trimmed clip's audio, or the whole video's audio for Auto Trim) on Groq, Gemini or the free Auto Free server.</p>
 </header>
 
 <section id="styles">
@@ -1813,7 +2023,7 @@
           Gemini uses your free AI Studio key; Auto Free needs no key at all.
           Or type your own line.</p></div>
       <div class="step"><h3>4. Export your short</h3>
-        <p>Download the 9:16 clip with captions baked in, then post it to Reels or Shorts.</p></div>
+        <p>Download the clip with captions baked in — 9:16, 16:9 or 1:1 — then post it.</p></div>
     </div>
     <div class="asterisk-wrap"><span class="asterisk" aria-hidden="true">✳</span></div>
   </div>
@@ -1843,12 +2053,15 @@
           <li>AI auto-captions (Groq Large, Google Gemini + Auto Free, no key)</li>
           <li>Auto Trim + Captions — best 30–45s moment picked for you</li>
           <li>Hinglish in Roman script, Hindi &amp; English speech</li>
-          <li>Video trimming + 9:16 short export</li>
-          <li>17 bold caption styles, incl. Lime Curve X-Ray</li>
+          <li>Video trimming + 9:16 / 16:9 / 1:1 export with zoom &amp; drag framing</li>
+          <li>23 bold caption styles, incl. Lime Curve X-Ray</li>
           <li>Drag the caption anywhere — export keeps the spot</li>
           <li>Word-by-word caption highlighting</li>
+          <li>Top clips picked from one long video, with scores + hook titles</li>
+          <li>Split / blur layout, speaker focus, background music, precise re-trim</li>
+          <li>Export ticked clips one after another</li>
           <li>.SRT caption file download</li>
-          <li>Your video stays on your device (only clip audio is sent for captions)</li>
+          <li>Your video stays on your device (only audio is sent for captions — trimmed clip, or whole video for Auto Trim)</li>
         </ul>
         <a class="btn light" href="#studio">Make a clip for free</a>
       </div>
@@ -1858,10 +2071,9 @@
         <p class="lead">AI captions are already free above. Pro adds the heavy lifting,
           launching as soon as it is ready.</p>
         <ul>
-          <li>Best clips auto-picked from your long video</li>
-          <li>Batch shorts from one long video</li>
-          <li>Face-track 9:16 crop</li>
           <li>2K export with no watermark</li>
+          <li>Server-side rendering for very long videos</li>
+          <li>Priority support from the founder</li>
         </ul>
         <a class="btn ghost" href="#faq">Read the FAQ first</a>
       </div>
@@ -1885,8 +2097,29 @@
         <summary>Where does my video go? Can anyone see it?</summary>
         <p>Your video itself is never uploaded. Trimming and export happen inside
           your browser. Whichever caption engine you pick — Groq Large, Google
-          Gemini or Auto Free — only the trimmed clip's audio is sent to it to
-          write the captions. The video itself never leaves your device.</p>
+          Gemini or Auto Free — only audio is sent to it to write the
+          captions: the trimmed clip's audio for normal captions, or the
+          whole video's audio when you use Auto Trim. The video itself
+          never leaves your device.</p>
+      </details>
+      <details>
+        <summary>Where do my link, chat messages and API keys go?</summary>
+        <p>A pasted YouTube / Instagram link is sent to free public download
+          servers, which fetch the video for your browser — so never paste a
+          private or unlisted link you would not share. Blue Berry AI chat
+          messages go to the free AI service that answers (Kilo, LLM7, Free.ai
+          or Pollinations), or to Groq / Google Gemini when you pick those —
+          never type passwords or private links in the chat. Your Groq and
+          Gemini keys are saved only in your own browser and are sent only to
+          Groq / Google, never to Clopish or anyone else; on a shared device,
+          clear the key in the studio when you finish. Google sign-in runs
+          through Supabase, and your Google password stays with Google.</p>
+      </details>
+      <details>
+        <summary>Why could I not sign up today?</summary>
+        <p>Only 5 new sign-ups open each day. If today's 5 are full, please
+          try again tomorrow — kal phir try karo. Accounts made earlier can
+          always sign in, and a secret code always works.</p>
       </details>
       <details>
         <summary>Do the captions work word by word?</summary>
@@ -1932,8 +2165,10 @@
       </details>
       <details>
         <summary>What format do I get on export?</summary>
-        <p>A 9:16 WebM video that works on both Reels and Shorts. The clip plays
-          once while exporting, so a longer clip takes a little longer.</p>
+        <p>A WebM video in the format you pick in the editor — 9:16 for Reels
+          and Shorts, 16:9 for YouTube, or 1:1 square — at your video's real
+          quality, never stretched bigger. The clip plays once while
+          exporting, so a longer clip takes a little longer.</p>
       </details>
     </div>
   </div>
@@ -1947,7 +2182,7 @@
       <p class="lead">Every tool featured in our reels, with its GitHub link, lives there —
         the comment link opens straight on that tool's page, no searching needed.
         Free AI tools, skill files and daily updates, all in one place.</p>
-      <a class="btn light" href="https://aiwithreze.github.io/" target="_blank" rel="noopener">Visit the ai with reze website <span class="arr">↗</span></a>
+      <a class="btn light" href="https://aiwithreze.github.io/" target="_blank" rel="noopener noreferrer">Visit the ai with reze website <span class="arr">↗</span></a>
       <span class="promo-url">aiwithreze.github.io</span>
     </div>
   </div>
@@ -1957,9 +2192,9 @@
   <div class="wrap">
     <div class="f-giant" aria-hidden="true">CLOPISH</div>
     <p><b style="color:#fff">Clopish</b> — long videos in, viral shorts out, with bold word-by-word captions.<br />
-      Founder <a href="https://www.instagram.com/ai_with_reze/" target="_blank" rel="noopener">@ai_with_reze</a>
+      Founder <a href="https://www.instagram.com/ai_with_reze/" target="_blank" rel="noopener noreferrer">@ai_with_reze</a>
       · Daily free AI tools:
-      <a href="https://aiwithreze.github.io/" target="_blank" rel="noopener">aiwithreze.github.io</a></p>
+      <a href="https://aiwithreze.github.io/" target="_blank" rel="noopener noreferrer">aiwithreze.github.io</a></p>
     <p>Drop a long video · Make a short · Go viral ✦</p>
     <p style="font-size:.78rem; letter-spacing:.04em; opacity:.75; margin-top:18px">Founder Farhan</p>
   </div>
@@ -2022,7 +2257,7 @@
       <button class="side-item" type="button" data-page="settings">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8h10M18 8h2M4 16h4M12 16h8"/><circle cx="16" cy="8" r="2.4"/><circle cx="10" cy="16" r="2.4"/></svg>
         <span class="lbl">Settings</span></button>
-      <a class="side-item" href="https://aiwithreze.github.io/" target="_blank" rel="noopener">
+      <a class="side-item" href="https://aiwithreze.github.io/" target="_blank" rel="noopener noreferrer">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>
         <span class="lbl">AI Tools</span><span class="side-count" aria-hidden="true">↗</span></a>
     </nav>
@@ -2066,7 +2301,7 @@
           <div class="yt-row">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 14a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 10a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>
             <input id="ytLink" type="url" inputmode="url" autocomplete="off" spellcheck="false"
-                   placeholder="Paste a YouTube link" aria-label="Paste a YouTube link" />
+                   placeholder="Paste a YouTube / Instagram link" aria-label="Paste a YouTube or Instagram link" />
           </div>
           <div class="pending-file" id="pendingFile" role="status">
             <span class="pending-thumb" aria-hidden="true"><video id="pendingThumb" muted playsinline preload="metadata"></video></span>
@@ -2080,7 +2315,7 @@
           <div class="create-actions">
             <button class="btn ghost" id="dashUploadBtn" type="button">+ Upload</button>
             <button class="btn ghost" id="dashOptionsBtn" type="button" aria-expanded="false">⇄ Options</button>
-            <span class="create-meta">Unlimited · Runs in your browser · 9:16 export</span>
+            <span class="create-meta">Unlimited · Runs in your browser · 9:16 / 16:9 / 1:1 export</span>
             <button class="btn white" id="makeClipsBtn" type="button">✦ Make clips</button>
           </div>
           <div class="create-options" id="createOptions">
@@ -2111,6 +2346,10 @@
           <button class="preset-chip" type="button" data-preset="fill" data-trim="30"><i>●</i>Fill Screen 9:16</button>
         </div>
         <p class="create-note" id="createNote" aria-live="polite"></p>
+        <div class="link-fallback" id="linkFallback" hidden>
+          <button class="btn white" id="linkUploadBtn" type="button">⬆ Upload downloaded video</button>
+          <a class="btn ghost" id="linkOpenBtn" href="#" target="_blank" rel="noopener noreferrer">Open link ↗</a>
+        </div>
 
         <div class="projects-head">
           <h3>Your projects</h3>
@@ -2138,7 +2377,7 @@
         <button class="back-btn" type="button" data-goto="clipping">← AI Clipping</button>
         <h2 id="editorProjectName">Studio</h2>
       </div>
-      <div class="editor" id="editor">
+      <div class="editor peakcut" id="editor">
         <div class="editor-top">
           <span class="ed-title">CLOP<span>ISH</span> EDITOR</span>
           <button class="btn" id="pickBtn" type="button">+ Choose video</button>
@@ -2146,6 +2385,33 @@
           <button class="btn ghost" id="autoTopBtn" type="button">✦ Auto Trim + Captions</button>
         </div>
         <div class="editor-main">
+          <aside class="pc-left" aria-label="Create clips">
+            <p class="tool-head">Create clips</p>
+            <p class="tool-sub">Paste a YouTube / Instagram link or upload a
+              video, then let AI pick the strongest moments.</p>
+            <form id="studioLinkForm" class="pc-link-form">
+              <input class="text-input" id="studioLink" type="url" inputmode="url"
+                autocomplete="off" spellcheck="false"
+                placeholder="Paste YouTube / Instagram link"
+                aria-label="Paste a YouTube or Instagram link" />
+              <button class="btn" type="submit">Clip from link ↗</button>
+            </form>
+            <button class="btn ghost pc-upload" id="studioUploadBtn" type="button">⬆ Upload video</button>
+            <h3>AI CLIPS</h3>
+              <div class="chips">
+                <button class="chip" type="button" id="findClipsBtn">✦ Find top clips</button>
+                <button class="chip" type="button" id="addClipBtn">+ Add current trim</button>
+              </div>
+              <p class="hint">After Auto Trim, Find top clips lists the strongest
+                moments without overlap. Tick the clips you want, tap one to
+                edit it, or export every ticked clip one after another.
+                Each export plays through once in real time.</p>
+              <div class="clip-list" id="clipList" aria-label="Clips picked from this video"></div>
+              <div class="chips" style="margin-top:10px">
+                <button class="chip" type="button" id="exportSelectedBtn" disabled>⬇ Export ticked clips</button>
+                <button class="chip" type="button" id="clearClipsBtn">Clear list</button>
+              </div>
+          </aside>
           <div class="rail" role="navigation" aria-label="Editor tools">
             <button class="rail-btn on" type="button" data-tool="captions" aria-pressed="true">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 12h6M7 15.5h10"/></svg>
@@ -2166,6 +2432,7 @@
           <div class="stage">
             <div class="phone" id="phone">
             <video id="vid" playsinline preload="metadata"></video>
+            <video id="vid2" playsinline preload="metadata" muted aria-hidden="true"></video>
             <div class="demo" aria-hidden="true">
               <span class="d-tag">DEMO PREVIEW</span>
               <div class="d-script">from long video to</div>
@@ -2182,7 +2449,8 @@
                 <span class="ps-cta">▶ Tap to load it in the editor</span>
               </span>
             </button>
-            <div class="phone-top"><span>CLOPISH STUDIO</span><span class="rec"><i></i>9:16</span></div>
+            <div class="phone-top"><span>CLOPISH STUDIO</span><span class="rec"><i></i><span id="fmtLabel">9:16</span></span></div>
+            <div class="hook-overlay" id="hookOverlay" hidden></div>
             <div class="cap-overlay" id="capOverlay" tabindex="0" role="button"
                  title="Drag to move the caption anywhere"
                  aria-label="Caption preview — drag to move it anywhere, or use arrow keys"></div>
@@ -2193,6 +2461,10 @@
           <p class="phone-hint" id="phoneHint">Demo preview — add a video to see your own clip here.</p>
           </div>
           <aside class="inspector" aria-label="Tool settings">
+            <div class="pc-export">
+              <button class="btn" id="pcExportBtn" type="button">⬇ Export short</button>
+              <span>Caption style, format, zoom and export — all here.</span>
+            </div>
             <div class="tool-panel on" data-panel="captions">
               <p class="tool-head">Captions</p>
               <p class="tool-sub">Generate AI captions, then edit any line below — timings stay locked to the voice.</p>
@@ -2226,7 +2498,7 @@
                 <button class="btn ghost groq-small" id="groqKeyClear" type="button" style="display:none">Remove</button>
               </div>
               <p class="groq-key-help">No key yet? Get one free (no card):
-                <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a>
+                <a href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer">console.groq.com/keys</a>
                 → sign in with Google → <b>Create API Key</b> → copy it and paste it here.
                 <span id="groqKeyStatus"></span></p>
             </div>
@@ -2239,7 +2511,7 @@
                 <button class="btn ghost groq-small" id="geminiKeyClear" type="button" style="display:none">Remove</button>
               </div>
               <p class="groq-key-help">No key yet?
-                <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Create free Gemini key ↗</a>
+                <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Create free Gemini key ↗</a>
                 — sign in with Google, tap <b>Create API key</b>, copy it and paste it here.
                 <span id="geminiKeyStatus"></span></p>
             </div>
@@ -2299,6 +2571,18 @@
           </div>
           <p class="hint">Tip: drag the caption on the preview to place it anywhere —
             the exported short keeps it in exactly the same spot.</p>
+              <h3>HOOK TITLE</h3>
+              <label class="field" for="hookInput">TITLE ON THE CLIP (TOP BANNER)
+                <input class="text-input" id="hookInput" type="text" maxlength="80"
+                  placeholder="e.g. Nobody tells you this…" autocomplete="off" />
+              </label>
+              <div class="chips" style="margin-top:10px" id="hookChips" role="group" aria-label="Hook title timing">
+                <button class="chip on" type="button" data-hook="first3" aria-pressed="true">First 3 seconds</button>
+                <button class="chip" type="button" data-hook="whole" aria-pressed="false">Whole clip</button>
+                <button class="chip" type="button" id="hookSuggest">✦ Suggest from captions</button>
+              </div>
+              <p class="hint">The hook title is baked into the export, exactly as
+                previewed. Leave it empty for no banner.</p>
             </div>
             <div class="tool-panel" data-panel="templates">
               <p class="tool-head">Templates</p>
@@ -2307,7 +2591,40 @@
             </div>
             <div class="tool-panel" data-panel="adjust">
               <p class="tool-head">Adjust</p>
-              <p class="tool-sub">Trim the best moment yourself, or let Auto Trim find the strongest 30–45 seconds.</p>
+              <p class="tool-sub">Pick the format, zoom and position the video, then trim the best moment — or let Auto Trim find the strongest 30–45 seconds.</p>
+              <h3>FORMAT</h3>
+              <div class="chips" id="fmtChips" role="group" aria-label="Clip format">
+                <button class="chip on" type="button" data-fmt="9:16" aria-pressed="true">9:16 · Reel / Short</button>
+                <button class="chip" type="button" data-fmt="16:9" aria-pressed="false">16:9 · YouTube</button>
+                <button class="chip" type="button" data-fmt="1:1" aria-pressed="false">1:1 · Square</button>
+              </div>
+              <div class="slider-row" style="margin-top:14px"><label for="zoomRange">Zoom</label>
+                <input type="range" id="zoomRange" min="1" max="3" step="0.01" value="1" />
+                <output id="zoomOut">1.0×</output></div>
+              <div class="chips">
+                <button class="chip" type="button" id="frameReset">Reset zoom &amp; position</button>
+              </div>
+              <p class="hint">Drag the video on the preview to set its position —
+                the export keeps the same format, zoom and position. Export
+                size follows your video's real quality, never stretched bigger.</p>
+              <h3>LAYOUT</h3>
+              <div class="chips" id="layoutChips" role="group" aria-label="Clip layout">
+                <button class="chip on" type="button" data-layout="full" aria-pressed="true">Full frame</button>
+                <button class="chip" type="button" data-layout="split" aria-pressed="false">Split · two speakers</button>
+                <button class="chip" type="button" data-layout="blur" aria-pressed="false">Blur background</button>
+              </div>
+              <p class="hint">Split stacks the left and right halves of a wide
+                two-person shot. Blur background fits the whole video inside
+                the frame over a blurred copy of itself. Both export exactly
+                as previewed.</p>
+              <h3>SPEAKER FOCUS</h3>
+              <div class="chips">
+                <button class="chip" type="button" id="focusSpeakerBtn">◎ Focus on speaker</button>
+                <button class="chip" type="button" id="tapFocusBtn" aria-pressed="false">Tap video to focus</button>
+              </div>
+              <p class="hint">Focus zooms and centres the frame on the speaker.
+                Where the browser can spot a face it does it for you;
+                otherwise tap the speaker on the preview.</p>
               <h3>2 · TRIM YOUR CLIP</h3>
           <div class="slider-row"><label for="startRange">Start</label>
             <input type="range" id="startRange" min="0" max="60" step="0.1" value="0" disabled />
@@ -2320,6 +2637,15 @@
             <button class="chip on" type="button" data-dur="30">30 sec</button>
             <button class="chip" type="button" data-dur="45">45 sec</button>
             <button class="chip" type="button" data-dur="60">60 sec</button>
+          </div>
+          <h3>RE-TRIM PRECISELY</h3>
+          <div class="chips" id="retrimChips">
+            <button class="chip" type="button" data-retrim="start-playhead">Start = playhead</button>
+            <button class="chip" type="button" data-retrim="end-playhead">End = playhead</button>
+            <button class="chip" type="button" data-retrim="start-back">Start −0.1s</button>
+            <button class="chip" type="button" data-retrim="start-fwd">Start +0.1s</button>
+            <button class="chip" type="button" data-retrim="end-back">End −0.1s</button>
+            <button class="chip" type="button" data-retrim="end-fwd">End +0.1s</button>
           </div>
 
           <div class="auto-box">
@@ -2354,6 +2680,19 @@
                 <button class="chip" type="button" data-speed="2">2×</button>
               </div>
               <p class="hint">Tip: slow the preview to 0.5× to check every caption word lands on the voice, then export at normal speed.</p>
+              <h3>BACKGROUND MUSIC</h3>
+              <div class="chips">
+                <button class="chip" type="button" id="musicPickBtn">♪ Add your music file</button>
+                <button class="chip" type="button" id="musicRemoveBtn" hidden>Remove music</button>
+              </div>
+              <input type="file" id="musicInput" accept="audio/*,.mp3,.wav,.m4a,.ogg" hidden />
+              <audio id="musicEl" loop preload="auto" hidden></audio>
+              <p class="hint" id="musicName">No music added. Add an MP3/WAV from
+                your device — it stays on your device and is mixed under the
+                voice in the export. Only use music you have the right to post.</p>
+              <div class="slider-row"><label for="musicVolRange">Music</label>
+                <input type="range" id="musicVolRange" min="0" max="100" step="1" value="25" />
+                <output id="musicVolOut">25%</output></div>
             </div>
           </aside>
         </div>
@@ -2379,6 +2718,7 @@
           <div class="export-bar" id="exportBar"><i id="exportFill"></i></div>
           <p class="status" id="status"></p>
           <a class="btn light dl" id="dlLink" download="clopish-short.webm">⬇ Download your short</a>
+          <div class="dl-list" id="dlList" aria-label="Exported clips ready to download"></div>
         </div>
       </div>
     </section>
@@ -2421,7 +2761,7 @@
         </div>
         <div class="app-panel">
           <h3>Caption Templates</h3>
-          <p class="status-line"><span class="status-dot ok"></span>17 styles ready</p>
+          <p class="status-line"><span class="status-dot ok"></span>23 styles ready</p>
           <p>Complete caption moods from <b>Lime Curve X-Ray</b> to Karaoke — colour, font and
             energy in one tap, and the caption can be dragged anywhere on the frame.</p>
           <button class="btn ghost" type="button" data-goto-tool="templates">Browse templates</button>
@@ -2442,7 +2782,7 @@
           When Refer &amp; Earn launches, your invite link and rewards will appear right here.</p>
         <p>Until then, the best way to support Clopish is to post your shorts and follow
           <b>@ai_with_reze</b> for a new free AI tool every day.</p>
-        <a class="btn" href="https://www.instagram.com/ai_with_reze/" target="_blank" rel="noopener">Follow @ai_with_reze ↗</a>
+        <a class="btn" href="https://www.instagram.com/ai_with_reze/" target="_blank" rel="noopener noreferrer">Follow @ai_with_reze ↗</a>
       </div>
     </section>
 
@@ -2467,22 +2807,27 @@
             no Hindi font.</p>
         </details>
         <details>
-          <summary>Can I paste a YouTube link instead of uploading?</summary>
-          <p>Not yet — a browser page cannot download a YouTube video for you. Download the
-            video file first, then upload it here; everything after that works the same.</p>
+          <summary>Can I paste a YouTube or Instagram link instead of uploading?</summary>
+          <p>Yes — paste the link on the homepage or in the dashboard. YouTube and
+            Instagram block direct browser downloads, so Clopish asks free public
+            servers (cobalt instances) to fetch the video, trying one after another.
+            Your link is sent to those servers. They work for most public videos,
+            but not every link — if all of them fail, download the video file first
+            and upload it; everything after that works the same.</p>
         </details>
         <details>
           <summary>Where does my video go?</summary>
           <p>Nowhere. Trimming and export happen on this device. Whichever caption
-            engine you pick (Groq, Gemini or Auto Free), only the trimmed clip's
-            audio is sent for captions — never the video.</p>
+            engine you pick (Groq, Gemini or Auto Free), only audio is sent
+            for captions — the trimmed clip's audio, or the whole video's
+            audio for Auto Trim — never the video.</p>
         </details>
       </div>
       <div class="app-panel" style="margin-top:18px">
         <h3>Still stuck?</h3>
         <p>Message the founder on Instagram — <b>@ai_with_reze</b> — with a screenshot of the
           problem and it will get looked at.</p>
-        <a class="btn" href="https://www.instagram.com/ai_with_reze/" target="_blank" rel="noopener">Message @ai_with_reze ↗</a>
+        <a class="btn" href="https://www.instagram.com/ai_with_reze/" target="_blank" rel="noopener noreferrer">Message @ai_with_reze ↗</a>
       </div>
     </section>
 
@@ -2507,7 +2852,7 @@
         <div class="app-panel">
           <h3>Unlimited plan</h3>
           <p class="status-line"><span class="status-dot ok"></span>Active — ₹0, forever</p>
-          <p>AI captions, Auto Trim, 17 caption styles, 9:16 export and .SRT files are all
+          <p>AI captions, Auto Trim, 23 caption styles, 9:16 / 16:9 / 1:1 export and .SRT files are all
             included. Clipping credits are <b>Unlimited</b> — nothing to buy or run out of.</p>
           <button class="btn" type="button" data-goto="clipping">Create a clip</button>
         </div>
@@ -2529,7 +2874,7 @@
           <h3>Founder</h3>
           <p>Clopish is built by <b>Founder Farhan</b> — daily free AI tools at
             <b>@ai_with_reze</b> and on the ai with reze website.</p>
-          <a class="btn ghost" href="https://aiwithreze.github.io/" target="_blank" rel="noopener">Visit aiwithreze.github.io ↗</a>
+          <a class="btn ghost" href="https://aiwithreze.github.io/" target="_blank" rel="noopener noreferrer">Visit aiwithreze.github.io ↗</a>
         </div>
         <div class="app-panel">
           <h3>Your projects</h3>
@@ -2591,7 +2936,7 @@
     <p class="key-pop-err" id="groqKeyPopErr" aria-live="polite"></p>
     <button class="btn key-pop-save" id="groqKeyPopSave" type="button">Save &amp; Continue</button>
     <p class="key-pop-create">
-      <a href="https://console.groq.com/keys" target="_blank" rel="noopener">Create free API key — console.groq.com/keys ↗</a>
+      <a href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer">Create free API key — console.groq.com/keys ↗</a>
       <span>Sign in with Google, tap Create API Key, copy it and paste it above. Free, no card.</span>
     </p>
     <button class="key-pop-skip" id="groqKeyPopSkip" type="button">Continue without a key — Auto Free</button>
@@ -2635,7 +2980,7 @@
       <button class="auth-secret-toggle" id="authSecretToggle" type="button"
         aria-expanded="false" aria-controls="authSecretForm">Have a secret code?</button>
       <form class="auth-secret-form" id="authSecretForm" hidden>
-        <input class="auth-secret-input" id="authSecretInput" type="text"
+        <input class="auth-secret-input" id="authSecretInput" type="password"
           placeholder="Enter secret code" autocomplete="off"
           autocapitalize="none" autocorrect="off" spellcheck="false"
           aria-label="Secret code" />
@@ -2662,7 +3007,7 @@
       <b>without Google login</b>.</p>
     <form id="secretCodeForm">
       <label class="field" for="secretCodeInput">SECRET CODE
-        <input id="secretCodeInput" type="text" placeholder="Enter secret code"
+        <input id="secretCodeInput" type="password" placeholder="Enter secret code"
           autocomplete="off" autocapitalize="none" autocorrect="off"
           spellcheck="false" />
       </label>
@@ -2749,7 +3094,7 @@
              autocomplete="off" spellcheck="false" aria-label="Your Groq API key" />
       <button class="btn" id="aiChatGroqSave" type="button">Save</button>
     </div>
-    <a href="https://console.groq.com/keys" target="_blank" rel="noopener">Create a free Groq key ↗</a>
+    <a href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer">Create a free Groq key ↗</a>
   </div>
 
   <div class="ai-chat-groq" id="aiChatGeminiBox" hidden>
@@ -2761,7 +3106,7 @@
              autocomplete="off" spellcheck="false" aria-label="Your Gemini API key" />
       <button class="btn" id="aiChatGeminiSave" type="button">Save</button>
     </div>
-    <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Create free Gemini key ↗</a>
+    <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Create free Gemini key ↗</a>
   </div>
 
   <div class="ai-chat-messages" id="aiChatMessages" aria-live="polite"></div>
@@ -2811,7 +3156,19 @@
     { id:"typewriter", name:"Typewriter", strip:"Typewriter", accent:"#a3e635", font:"Poppins", upper:false, weight:700, kind:"typewriter",
       bg:"linear-gradient(165deg,#1a2e05,#070f02 72%)", script:"typed live", big:"Typed as spoken" },
     { id:"gradientpop", name:"Gradient Pop", strip:"Gradient Pop", accent:"#f472b6", font:"Archivo", upper:true, weight:900, kind:"gradient",
-      bg:"linear-gradient(165deg,#701a4d,#1c0514 72%)", script:"colour burst", big:"Gradient energy" }
+      bg:"linear-gradient(165deg,#701a4d,#1c0514 72%)", script:"colour burst", big:"Gradient energy" },
+    { id:"boxed", name:"Boxed Bold", strip:"Boxed Bold", accent:"#facc15", font:"Archivo", upper:true, weight:900, kind:"box",
+      bg:"linear-gradient(165deg,#713f12,#120a02 72%)", script:"boxed words", big:"Read every word" },
+    { id:"outlinepop", name:"Outline Pop", strip:"Outline Pop", accent:"#38bdf8", font:"Anton", upper:true, kind:"outline",
+      bg:"linear-gradient(165deg,#0c4a6e,#020617 72%)", script:"hollow pop", big:"Outline energy" },
+    { id:"marker", name:"Marker Swipe", strip:"Marker Swipe", accent:"#a3e635", font:"Poppins", upper:false, weight:800, kind:"marker",
+      bg:"linear-gradient(165deg,#365314,#0a1602 72%)", script:"highlight it", big:"Marker swipe" },
+    { id:"retromono", name:"Retro Mono", strip:"Retro Mono", accent:"#4ade80", font:"JetBrains Mono", upper:false, weight:800, kind:"mono",
+      bg:"linear-gradient(165deg,#052e12,#010a03 72%)", script:"terminal style", big:"Retro mono" },
+    { id:"sunsetneon", name:"Sunset Neon", strip:"Sunset Neon", accent:"#fb923c", font:"Archivo", upper:true, weight:900, kind:"neon",
+      bg:"linear-gradient(165deg,#7c2d12,#170602 72%)", script:"sunset glow", big:"Sunset neon" },
+    { id:"royalgold", name:"Royal Gold", strip:"Royal Gold", accent:"#f59e0b", font:"Bebas Neue", upper:true,
+      bg:"linear-gradient(165deg,#78350f,#170b02 72%)", script:"royal look", big:"Royal gold" }
   ];
   var curStyle = STYLES[0];
   var CHUNK = 5;
@@ -2909,6 +3266,25 @@
      overlay and the export canvas both read this, so wherever the
      user drags the caption is exactly where the short puts it. */
   var capPos = { x: 0.5, y: 0.80 };
+  /* Clip format + framing. vidPos is where the cover-cropped video
+     sits inside the frame (0..1 of the overflow on each axis,
+     0.5 = centred); vidZoom scales past the cover fit. Preview
+     and export read the same three values, so what is framed on
+     screen is exactly what exports. */
+  var clipFormat = "9:16";
+  var vidZoom = 1;
+  var vidPos = { x: 0.5, y: 0.5 };
+  /* PeakCut-style studio extras, all done in the browser:
+     layout (full / split / blur), hook title, background music
+     mixed on export, and a list of clips picked from one video.
+     Preview and export read the same values throughout. */
+  var layoutMode = "full";       /* full | split | blur */
+  var hookMode = "first3";       /* first3 | whole */
+  var tapFocusArmed = false;
+  var clipQueue = [];            /* [{start,end,title,reason,selected}] */
+  var autoSamples = null;        /* whole-video audio from Auto Trim */
+  var musicFile = null, musicUrl = "";
+  var audioGraph = null;         /* WebAudio mix: voice + music */
 
   function words(){ return capText.value.trim().split(/\s+/).filter(Boolean); }
   function clipLen(){ return Math.max(0.5, parseFloat(endRange.value) - parseFloat(startRange.value)); }
@@ -2919,7 +3295,8 @@
   function setStatus(msg){ statusEl.textContent = msg; }
 
   function escHtml(t){
-    return t.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+    return String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;")
+      .replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
   }
 
   /* Which caption word is being spoken at video time t?
@@ -3127,6 +3504,9 @@
     }
     timedWords = null;
     autoWordsAll = null;
+    autoSamples = null;
+    clipQueue = [];
+    if(typeof renderClipQueue === "function") renderClipQueue();
     wordBtns = [];
     $("wordList").className = "word-list";
     $("wordList").innerHTML = "";
@@ -3135,6 +3515,8 @@
     $("autoProgress").className = "ai-progress";
     lastCapKey = "";
     vid.src = URL.createObjectURL(file);
+    var vid2El = $("vid2");
+    if(vid2El){ vid2El.src = vid.src; vid2El.muted = true; }
     $("fileName").textContent = file.name;
     $("dlLink").style.display = "none";
     vid.addEventListener("loadedmetadata", function onMeta(){
@@ -3142,6 +3524,7 @@
       duration = vid.duration || 0;
       hasVideo = true;
       phone.classList.add("has-video");
+      resetFrame(); /* new video starts centred at 1.0× zoom */
       syncSelectedPreview(); /* the real video is in — drop the selected-preview */
       syncPlayUI();
       startRange.disabled = endRange.disabled = false;
@@ -3278,6 +3661,167 @@
   });
   applyCapPos();
 
+  /* ---------- format, zoom, video position ----------
+     One framing model for preview and export: cover-fit the video
+     into the format frame, scale by vidZoom, then place it at
+     vidPos across whatever overflow that creates. */
+  function frameRatio(){
+    return clipFormat === "16:9" ? 16 / 9 :
+      clipFormat === "1:1" ? 1 : 9 / 16;
+  }
+  /* Export pixels follow the source: the visible crop of the
+     uploaded video at the chosen format and zoom, capped at
+     1080 on the short side — a 480p video never gets stretched
+     into a fake 1080p file. */
+  function exportSize(){
+    var vw = vid.videoWidth || 720, vh = vid.videoHeight || 1280;
+    var r = frameRatio(), cw, ch;
+    if(vw / vh > r){ ch = vh; cw = vh * r; }
+    else { cw = vw; ch = vw / r; }
+    cw /= vidZoom; ch /= vidZoom;
+    var scale = Math.min(1, 1080 / Math.min(cw, ch),
+      1920 / Math.max(cw, ch));
+    function even(n){ return Math.max(96, Math.round(n * scale / 2) * 2); }
+    return { w: even(cw), h: even(ch) };
+  }
+  /* drawn video rect inside a frame of fw x fh */
+  function videoRect(fw, fh){
+    var vw = vid.videoWidth || 720, vh = vid.videoHeight || 1280;
+    var scale = Math.max(fw / vw, fh / vh) * vidZoom;
+    var dw = vw * scale, dh = vh * scale;
+    return { w: dw, h: dh,
+      x: (fw - dw) * vidPos.x, y: (fh - dh) * vidPos.y };
+  }
+  function applyVideoTransform(){
+    if(!hasVideo || !vid.videoWidth) return;
+    var pw = phone.clientWidth, ph = phone.clientHeight;
+    if(!pw || !ph) return;
+    var vid2 = $("vid2");
+    if(layoutMode === "split"){
+      /* left half on top, right half below */
+      [vid, vid2].forEach(function(v, i){
+        if(!v) return;
+        v.style.width = pw + "px";
+        v.style.height = (ph / 2) + "px";
+        v.style.left = "0px";
+        v.style.top = (i * ph / 2) + "px";
+        v.style.right = "auto";
+        v.style.bottom = "auto";
+        v.style.objectFit = "cover";
+        v.style.objectPosition = i === 0 ? "0% 50%" : "100% 50%";
+      });
+      return;
+    }
+    if(layoutMode === "blur"){
+      if(vid2){
+        vid2.style.width = pw + "px"; vid2.style.height = ph + "px";
+        vid2.style.left = "0px"; vid2.style.top = "0px";
+        vid2.style.right = "auto"; vid2.style.bottom = "auto";
+        vid2.style.objectFit = "cover";
+        vid2.style.objectPosition = "50% 50%";
+      }
+      vid.style.width = pw + "px"; vid.style.height = ph + "px";
+      vid.style.left = "0px"; vid.style.top = "0px";
+      vid.style.right = "auto"; vid.style.bottom = "auto";
+      vid.style.objectFit = "contain";
+      vid.style.objectPosition = "50% 50%";
+      return;
+    }
+    var r = videoRect(pw, ph);
+    vid.style.width = r.w + "px";
+    vid.style.height = r.h + "px";
+    vid.style.left = r.x + "px";
+    vid.style.top = r.y + "px";
+    vid.style.right = "auto";
+    vid.style.bottom = "auto";
+    vid.style.objectFit = "fill";
+  }
+  function syncZoomUI(){
+    $("zoomRange").value = vidZoom;
+    $("zoomOut").textContent = vidZoom.toFixed(1) + "×";
+  }
+  function resetFrame(){
+    vidZoom = 1;
+    vidPos = { x: 0.5, y: 0.5 };
+    syncZoomUI();
+    applyVideoTransform();
+  }
+  function setFormat(fmtName){
+    clipFormat = fmtName;
+    phone.classList.toggle("fmt-16x9", fmtName === "16:9");
+    phone.classList.toggle("fmt-1x1", fmtName === "1:1");
+    $("fmtLabel").textContent = fmtName;
+    $("fmtChips").querySelectorAll("[data-fmt]").forEach(function(c){
+      var on = c.dataset.fmt === fmtName;
+      c.classList.toggle("on", on);
+      c.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    /* the frame changes size over the CSS transition — reframe
+       now and again once it settles */
+    applyVideoTransform();
+    clampCapPos(); applyCapPos();
+    window.setTimeout(function(){
+      applyVideoTransform();
+      clampCapPos(); applyCapPos();
+    }, 280);
+  }
+  $("fmtChips").addEventListener("click", function(e){
+    var b = e.target.closest("[data-fmt]"); if(!b) return;
+    setFormat(b.dataset.fmt);
+    setStatus("Format " + b.dataset.fmt + " — preview and export " +
+      "both use it. Drag the video to set its position.");
+  });
+  $("zoomRange").addEventListener("input", function(){
+    vidZoom = parseFloat(this.value) || 1;
+    $("zoomOut").textContent = vidZoom.toFixed(1) + "×";
+    applyVideoTransform();
+  });
+  $("frameReset").addEventListener("click", function(){
+    resetFrame();
+    setStatus("Zoom and position reset — video centred at 1.0×.");
+  });
+  window.addEventListener("resize", applyVideoTransform);
+  /* Drag the video itself to reposition it inside the frame.
+     A plain tap still plays/pauses (the click handler below
+     ignores the click that ends a real drag). */
+  var vidDrag = null, suppressPhoneClick = false;
+  phone.addEventListener("pointerdown", function(e){
+    if(!hasVideo || exporting) return;
+    if(e.target.closest(".cap-overlay") ||
+       e.target.closest(".play-overlay") ||
+       e.target.closest(".phone-selected")) return;
+    vidDrag = { id: e.pointerId, px: e.clientX, py: e.clientY,
+                x: vidPos.x, y: vidPos.y, moved: false };
+    try{ phone.setPointerCapture(e.pointerId); }catch(err){ /* older browser */ }
+  });
+  phone.addEventListener("pointermove", function(e){
+    if(!vidDrag || e.pointerId !== vidDrag.id) return;
+    var dx = e.clientX - vidDrag.px, dy = e.clientY - vidDrag.py;
+    if(Math.abs(dx) + Math.abs(dy) > 6){
+      vidDrag.moved = true;
+      phone.classList.add("vid-dragging");
+    }
+    if(!vidDrag.moved) return;
+    var pw = phone.clientWidth || 340, ph = phone.clientHeight || 604;
+    var r = videoRect(pw, ph);
+    var overX = pw - r.w, overY = ph - r.h;
+    if(overX < -1)
+      vidPos.x = Math.max(0, Math.min(1, vidDrag.x + dx / overX));
+    if(overY < -1)
+      vidPos.y = Math.max(0, Math.min(1, vidDrag.y + dy / overY));
+    applyVideoTransform();
+  });
+  function endVidDrag(e){
+    if(!vidDrag || e.pointerId !== vidDrag.id) return;
+    if(vidDrag.moved){
+      suppressPhoneClick = true;
+      setStatus("Video positioned. Export keeps this exact framing.");
+    }
+    vidDrag = null;
+    phone.classList.remove("vid-dragging");
+  }
+  phone.addEventListener("pointerup", endVidDrag);
+  phone.addEventListener("pointercancel", endVidDrag);
 
   /* Play/Pause lives on the video preview itself. */
   function setPlayDisabled(v){ playOverlay.disabled = !!v; }
@@ -3315,6 +3859,8 @@
       $("progFill").style.width = (frac * 100) + "%";
       updateTimelinePlayhead(frac, Math.max(0, t - s));
     }
+    syncHookOverlay();
+    syncVid2();
     if(!vid.paused && t >= e && !exporting){
       vid.pause();
       setStatus("Clip finished. Happy with it? Press ⬇ Export short.");
@@ -3329,6 +3875,7 @@
      but not when the tap is on the draggable caption */
   phone.addEventListener("click", function(ev){
     if(!hasVideo) return;
+    if(suppressPhoneClick){ suppressPhoneClick = false; return; }
     if(ev.target.closest(".cap-overlay") || ev.target.closest(".play-overlay")) return;
     togglePlay();
   });
@@ -3347,8 +3894,9 @@
                      (slop.her.st, OpenAI-compatible, CORS-open,
                      word timestamps) writes the captions.
        Google Gemini — the visitor's own free AI Studio key.
-     Only the trimmed clip's audio (16 kHz mono WAV) is ever sent;
-     the video never leaves the device. No key is hardcoded. */
+     Only audio (16 kHz mono WAV) is ever sent — the trimmed
+     clip's, or the whole video's for Auto Trim; the video never
+     leaves the device. No key is hardcoded. */
   var aiBtn = $("aiBtn"), aiTrack = $("aiTrack"), aiFill = $("aiFill"), aiLabel = $("aiLabel");
 
   function setAiProgress(pct, label){
@@ -3562,7 +4110,7 @@
       res = await fetch("https://api.groq.com/openai/v1/audio/transcriptions", {
         method: "POST",
         headers: { "Authorization": "Bearer " + key },
-        body: form,
+        body: form, referrerPolicy: "no-referrer",
         signal: controller ? controller.signal : undefined
       });
     }catch(err){
@@ -3651,7 +4199,7 @@
     var res;
     try{
       res = await fetch(AUTO_FREE_URL, {
-        method: "POST", body: form,
+        method: "POST", body: form, referrerPolicy: "no-referrer",
         signal: controller ? controller.signal : undefined
       });
     }finally{
@@ -3796,6 +4344,7 @@
               "Content-Type": "application/json",
               "x-goog-api-key": key
             },
+            referrerPolicy: "no-referrer",
             body: JSON.stringify({
               contents: [{ parts: [
                 { text: prompt },
@@ -4440,7 +4989,7 @@
         ? { start: 0, end: dur }
         : padSegment(speechStart - 0.3, speechEnd + 0.5, dur);
       return { start: whole.start, end: whole.end, startIdx: 0, endIdx: n - 1,
-        reasons: ["the whole video fits a short"] };
+        score: 82, reasons: ["the whole video fits a short"] };
     }
 
     /* voice energy: RMS in half-second bins (every 4th sample) */
@@ -4587,8 +5136,12 @@
 
     var seg = padSegment(list[best.startIdx].start - 0.2,
       list[best.endIdx].end + 0.45, dur);
+    /* relative score from hook words, voice energy, sentence
+       completeness and pace — for ranking clips, not a promise */
+    var score = Math.max(35, Math.min(98,
+      Math.round(45 + best.score * 0.45)));
     return { start: seg.start, end: seg.end, startIdx: best.startIdx,
-      endIdx: best.endIdx, reasons: reasons };
+      endIdx: best.endIdx, score: score, reasons: reasons };
   }
 
   /* Fill the caption box + word timings from the Auto Trim
@@ -4716,6 +5269,7 @@
       if(!seg) throw new Error("No strong moment could be picked — " +
         "trim a clip manually and use Generate AI captions.");
       autoWordsAll = list;
+      autoSamples = samples;
       startRange.value = seg.start;
       endRange.value = seg.end;
       syncTrimLabels();
@@ -4784,7 +5338,36 @@
     document.querySelectorAll(".tool-panel").forEach(function(pn){
       pn.classList.toggle("on", pn.dataset.panel === name);
     });
+    /* PeakCut layout stacks every panel in the right column;
+       rail tabs scroll the inspector to that panel */
+    var panel = document.querySelector(
+      '.tool-panel[data-panel="' + name + '"]');
+    var inspector = document.querySelector(".inspector");
+    if(panel && inspector && window.innerWidth > 900)
+      inspector.scrollTo({ top: Math.max(0, panel.offsetTop - 70),
+        behavior: "smooth" });
   }
+  $("studioLinkForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    var link = cleanLink($("studioLink").value);
+    if(!link){
+      setStatus("Paste a full YouTube or Instagram link first — " +
+        "for example https://youtube.com/watch?v=…");
+      $("studioLink").focus();
+      return;
+    }
+    attemptLinkLoad(link);
+  });
+  $("studioUploadBtn").addEventListener("click", function(){
+    openPicker("editor");
+  });
+  $("pcExportBtn").addEventListener("click", function(){
+    if(!hasVideo){
+      setStatus("Add a video first — paste a link or upload on the left.");
+      return;
+    }
+    $("exportBtn").click();
+  });
   document.querySelectorAll(".rail-btn").forEach(function(b){
     b.addEventListener("click", function(){ switchTool(b.dataset.tool); });
   });
@@ -4927,12 +5510,14 @@
   $("volRange").addEventListener("input", function(){
     vid.volume = this.value / 100;
     vid.muted = this.value === "0";
+    if(typeof syncAudioGains === "function") syncAudioGains();
     $("volOut").textContent = this.value + "%";
     $("muteBtn").classList.toggle("on", vid.muted);
     $("muteBtn").setAttribute("aria-pressed", vid.muted ? "true" : "false");
   });
   $("muteBtn").addEventListener("click", function(){
     vid.muted = !vid.muted;
+    if(typeof syncAudioGains === "function") syncAudioGains();
     this.classList.toggle("on", vid.muted);
     this.setAttribute("aria-pressed", vid.muted ? "true" : "false");
     this.textContent = vid.muted ? "Unmute preview" : "Mute preview";
@@ -4944,63 +5529,602 @@
     setStatus("Preview speed " + b.dataset.speed + "× — export stays at normal speed.");
   });
 
+  /* ---------- PeakCut-style studio extras ----------
+     Layout, speaker focus, hook title, re-trim, multi-clip
+     picking and background music — every one of these runs
+     entirely in the browser and is baked into the export.
+     Anything that would need a server (for example rendering
+     many clips at once in the background) is not offered. */
+  function setLayout(mode){
+    layoutMode = mode;
+    phone.classList.toggle("layout-split", mode === "split");
+    phone.classList.toggle("layout-blur", mode === "blur");
+    $("layoutChips").querySelectorAll("[data-layout]").forEach(function(c){
+      var on = c.dataset.layout === mode;
+      c.classList.toggle("on", on);
+      c.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    applyVideoTransform();
+    syncVid2(true);
+  }
+  $("layoutChips").addEventListener("click", function(e){
+    var b = e.target.closest("[data-layout]"); if(!b) return;
+    setLayout(b.dataset.layout);
+    setStatus(b.dataset.layout === "split"
+      ? "Split layout — left half on top, right half below. Export keeps it."
+      : b.dataset.layout === "blur"
+      ? "Blur background — whole video fitted over a blurred copy. Export keeps it."
+      : "Full frame layout.");
+  });
+  /* second video copy follows the first (split / blur preview) */
+  function syncVid2(force){
+    var vid2 = $("vid2");
+    if(!vid2 || layoutMode === "full" || !hasVideo) return;
+    if(Math.abs(vid2.currentTime - vid.currentTime) > 0.3 || force){
+      try{ vid2.currentTime = vid.currentTime; }catch(err){}
+    }
+    if(vid.paused){ if(!vid2.paused) vid2.pause(); }
+    else if(vid2.paused) vid2.play().catch(function(){});
+  }
+  vid.addEventListener("play", function(){ syncVid2(true); syncMusic(); });
+  vid.addEventListener("pause", function(){ syncVid2(true); syncMusic(); });
+  vid.addEventListener("seeked", function(){ syncVid2(true); });
+
+  /* speaker focus: zoom + centre on a point of the source frame */
+  function focusOnPoint(fx, fy){
+    if(!hasVideo) return;
+    if(layoutMode !== "full") setLayout("full");
+    vidZoom = Math.max(vidZoom, 1.6);
+    var pw = phone.clientWidth || 340, ph = phone.clientHeight || 604;
+    var r = videoRect(pw, ph);
+    if(pw - r.w < -1)
+      vidPos.x = Math.max(0, Math.min(1, (pw / 2 - fx * r.w) / (pw - r.w)));
+    if(ph - r.h < -1)
+      vidPos.y = Math.max(0, Math.min(1, (ph / 2 - fy * r.h) / (ph - r.h)));
+    syncZoomUI();
+    applyVideoTransform();
+  }
+  $("focusSpeakerBtn").addEventListener("click", function(){
+    if(!hasVideo){ setStatus("Add a video first, then focus on the speaker."); return; }
+    if(window.FaceDetector){
+      setStatus("Looking for the speaker's face…");
+      try{
+        new window.FaceDetector({ fastMode: true, maxDetectedFaces: 5 })
+          .detect(vid).then(function(faces){
+            if(!faces || !faces.length){
+              setStatus("No face spotted on this frame — pause on a clear " +
+                "shot of the speaker, or use Tap video to focus.");
+              return;
+            }
+            var best = faces[0];
+            faces.forEach(function(f){
+              if(f.boundingBox.width * f.boundingBox.height >
+                 best.boundingBox.width * best.boundingBox.height) best = f;
+            });
+            var bb = best.boundingBox;
+            focusOnPoint((bb.x + bb.width / 2) / (vid.videoWidth || 1),
+                         (bb.y + bb.height / 2) / (vid.videoHeight || 1));
+            setStatus("Focused on the speaker — drag the video to fine-tune, " +
+              "export keeps this framing.");
+          }).catch(function(){
+            setStatus("Face focus is not available here — use Tap video to focus.");
+          });
+        return;
+      }catch(err){ /* fall through to tap focus */ }
+    }
+    tapFocusArmed = true;
+    $("tapFocusBtn").classList.add("on");
+    $("tapFocusBtn").setAttribute("aria-pressed", "true");
+    setStatus("This browser cannot spot faces itself — tap the speaker " +
+      "on the preview and the frame will zoom to them.");
+  });
+  $("tapFocusBtn").addEventListener("click", function(){
+    tapFocusArmed = !tapFocusArmed;
+    this.classList.toggle("on", tapFocusArmed);
+    this.setAttribute("aria-pressed", tapFocusArmed ? "true" : "false");
+    if(tapFocusArmed)
+      setStatus("Tap the speaker on the preview to focus on them.");
+  });
+  phone.addEventListener("click", function(ev){
+    if(!tapFocusArmed || !hasVideo) return;
+    if(ev.target.closest(".cap-overlay") ||
+       ev.target.closest(".play-overlay")) return;
+    ev.stopPropagation();
+    suppressPhoneClick = true;
+    tapFocusArmed = false;
+    $("tapFocusBtn").classList.remove("on");
+    $("tapFocusBtn").setAttribute("aria-pressed", "false");
+    var rect = phone.getBoundingClientRect();
+    var px = ev.clientX - rect.left, py = ev.clientY - rect.top;
+    var r = videoRect(rect.width, rect.height);
+    var fx = Math.max(0, Math.min(1, (px - r.x) / Math.max(1, r.w)));
+    var fy = Math.max(0, Math.min(1, (py - r.y) / Math.max(1, r.h)));
+    focusOnPoint(fx, fy);
+    setStatus("Focused there — drag the video to fine-tune, export keeps it.");
+  }, true);
+
+  /* hook title */
+  function hookTitleText(){
+    var el = $("hookInput");
+    return el ? el.value.trim() : "";
+  }
+  function syncHookOverlay(){
+    var el = $("hookOverlay");
+    if(!el) return;
+    var text = hookTitleText();
+    el.textContent = text;
+    if(!text || !hasVideo){ el.hidden = true; return; }
+    if(hookMode === "whole"){ el.hidden = false; return; }
+    var s = parseFloat(startRange.value) || 0;
+    el.hidden = !(vid.currentTime - s < 3 || vid.paused);
+  }
+  $("hookInput").addEventListener("input", syncHookOverlay);
+  $("hookChips").addEventListener("click", function(e){
+    var b = e.target.closest("[data-hook]");
+    if(b){
+      hookMode = b.dataset.hook;
+      this.querySelectorAll("[data-hook]").forEach(function(c){
+        var on = c.dataset.hook === hookMode;
+        c.classList.toggle("on", on);
+        c.setAttribute("aria-pressed", on ? "true" : "false");
+      });
+      syncHookOverlay();
+      return;
+    }
+    if(e.target.closest("#hookSuggest")){
+      var ws = words();
+      if(!ws.length){
+        setStatus("Generate captions first, then a hook title can be suggested from them.");
+        return;
+      }
+      var title = ws.slice(0, 7).join(" ").replace(/[.,!?]+$/, "");
+      $("hookInput").value =
+        title.charAt(0).toUpperCase() + title.slice(1) + "…";
+      syncHookOverlay();
+      setStatus("Hook title suggested from your captions — edit it freely.");
+    }
+  });
+
+  /* precise re-trim */
+  $("retrimChips").addEventListener("click", function(e){
+    var b = e.target.closest("[data-retrim]"); if(!b) return;
+    if(!hasVideo){ setStatus("Add a video first, then re-trim works."); return; }
+    var s = parseFloat(startRange.value), en = parseFloat(endRange.value);
+    var kind = b.dataset.retrim;
+    if(kind === "start-playhead") s = Math.min(vid.currentTime, en - 1);
+    else if(kind === "end-playhead") en = Math.max(vid.currentTime, s + 1);
+    else if(kind === "start-back") s = Math.max(0, s - 0.1);
+    else if(kind === "start-fwd") s = Math.min(en - 1, s + 0.1);
+    else if(kind === "end-back") en = Math.max(s + 1, en - 0.1);
+    else if(kind === "end-fwd") en = Math.min(duration, en + 0.1);
+    startRange.value = s; endRange.value = en;
+    syncTrimLabels();
+    vid.currentTime = s;
+    maybeAutoRange();
+    setStatus("Trim " + fmt(s) + "–" + fmt(en) + " (" +
+      Math.round(en - s) + "s).");
+  });
+
+  /* multi-clip picking */
+  function clipTitleFromWords(list, start, end){
+    var inRange = list.filter(function(w){
+      return w.end > start && w.start < end;
+    });
+    var title = inRange.slice(0, 7).map(function(w){ return w.text; })
+      .join(" ").replace(/[.,!?]+$/, "");
+    return title ? title.charAt(0).toUpperCase() + title.slice(1) + "…"
+                 : "Clip " + fmt(start) + "–" + fmt(end);
+  }
+  function renderClipQueue(){
+    var box = $("clipList");
+    if(!box) return;
+    box.innerHTML = "";
+    if(!clipQueue.length){
+      var empty = document.createElement("p");
+      empty.className = "hint";
+      empty.textContent = "No clips yet — run Auto Trim, then Find top " +
+        "clips, or add the current trim yourself.";
+      box.appendChild(empty);
+    }
+    clipQueue.forEach(function(clip, i){
+      var card = document.createElement("button");
+      card.type = "button";
+      card.className = "clip-card" + (clip.selected ? " on" : "");
+      card.setAttribute("aria-pressed", clip.selected ? "true" : "false");
+      var thumb = document.createElement("span");
+      thumb.className = "clip-thumb";
+      if(clip.thumb){
+        var img = document.createElement("img");
+        img.src = clip.thumb;
+        img.alt = "";
+        thumb.appendChild(img);
+      }
+      var play = document.createElement("span");
+      play.className = "clip-play";
+      play.textContent = "▶";
+      thumb.appendChild(play);
+      if(clip.score){
+        var badge = document.createElement("span");
+        badge.className = "clip-score";
+        badge.textContent = "✦ " + clip.score;
+        badge.title = "Relative score from hook words, voice energy " +
+          "and complete sentences";
+        thumb.appendChild(badge);
+      }
+      var check = document.createElement("span");
+      check.className = "clip-check";
+      check.textContent = clip.selected ? "✓" : "";
+      check.title = clip.selected ? "Ticked for export" : "Tick for export";
+      var title = document.createElement("b");
+      title.textContent = (i + 1) + ". " + clip.title;
+      var meta = document.createElement("span");
+      meta.textContent = fmt(clip.start) + "–" + fmt(clip.end) + " · " +
+        Math.round(clip.end - clip.start) + "s" +
+        (clip.reason ? " · " + clip.reason : "");
+      card.appendChild(thumb);
+      card.appendChild(check);
+      card.appendChild(title);
+      card.appendChild(meta);
+      card.addEventListener("click", function(ev){
+        var r = check.getBoundingClientRect();
+        if(ev.clientX >= r.left - 8 && ev.clientX <= r.right + 8 &&
+           ev.clientY >= r.top - 8 && ev.clientY <= r.bottom + 8){
+          clip.selected = !clip.selected;
+          renderClipQueue();
+          return;
+        }
+        loadClipCandidate(clip);
+      });
+      box.appendChild(card);
+    });
+    var n = clipQueue.filter(function(c){ return c.selected; }).length;
+    $("exportSelectedBtn").disabled = !n || exporting;
+    $("exportSelectedBtn").textContent = n
+      ? "⬇ Export " + n + " ticked clip" + (n === 1 ? "" : "s")
+      : "⬇ Export ticked clips";
+  }
+  /* grab a real frame from the video for each clip card */
+  function captureClipThumbs(){
+    if(!hasVideo || !vid.src) return;
+    var pending = clipQueue.filter(function(c){ return !c.thumb; });
+    if(!pending.length) return;
+    var clone = document.createElement("video");
+    clone.muted = true;
+    clone.playsInline = true;
+    clone.preload = "auto";
+    clone.src = vid.src;
+    var idx = 0;
+    function nextThumb(){
+      if(idx >= pending.length){ clone.removeAttribute("src"); return; }
+      var clip = pending[idx++];
+      var done = false;
+      function grab(){
+        if(done) return; done = true;
+        try{
+          var c = document.createElement("canvas");
+          c.width = 216; c.height = 312;
+          var cx = c.getContext("2d");
+          var vw = clone.videoWidth || 720, vh = clone.videoHeight || 1280;
+          var scale = Math.max(c.width / vw, c.height / vh);
+          var dw = vw * scale, dh = vh * scale;
+          cx.drawImage(clone, (c.width - dw) / 2, (c.height - dh) / 2, dw, dh);
+          clip.thumb = c.toDataURL("image/jpeg", 0.72);
+          renderClipQueue();
+        }catch(err){ /* card keeps its gradient thumb */ }
+        nextThumb();
+      }
+      clone.addEventListener("seeked", function onSeek(){
+        clone.removeEventListener("seeked", onSeek);
+        grab();
+      });
+      try{ clone.currentTime = Math.min(duration - 0.1, clip.start + 0.6); }
+      catch(err){ grab(); }
+      setTimeout(grab, 1600);
+    }
+    clone.addEventListener("loadedmetadata", function onMeta(){
+      clone.removeEventListener("loadedmetadata", onMeta);
+      nextThumb();
+    });
+  }
+  function loadClipCandidate(clip){
+    startRange.value = clip.start;
+    endRange.value = clip.end;
+    syncTrimLabels();
+    if(autoWordsAll) applyAutoRange(clip.start, clip.end, null, false);
+    if(clip.title) $("hookInput").value = clip.title;
+    syncHookOverlay();
+    vid.currentTime = clip.start;
+    renderCaption(captionIndexAt(clip.start, clip.start, clip.end));
+    setStatus("Clip loaded " + fmt(clip.start) + "–" + fmt(clip.end) +
+      " — re-trim, style it, then export, or tick clips and export them together.");
+  }
+  $("findClipsBtn").addEventListener("click", function(){
+    if(!hasVideo){ setStatus("Add a video first, then clips can be picked."); return; }
+    if(!autoWordsAll || !autoSamples){
+      setStatus("Run ✦ Auto Trim + Captions first — it listens to the whole " +
+        "video, then Find top clips can rank every moment. Or add trims " +
+        "yourself with + Add current trim.");
+      return;
+    }
+    var picked = [], remaining = autoWordsAll.slice();
+    for(var i = 0; i < 5; i++){
+      var seg = pickBestSegment(remaining, autoSamples, duration);
+      if(!seg) break;
+      var overlap = picked.some(function(c){
+        return seg.start < c.end && seg.end > c.start;
+      });
+      if(overlap) break;
+      picked.push({ start: seg.start, end: seg.end,
+        title: clipTitleFromWords(autoWordsAll, seg.start, seg.end),
+        score: seg.score || null,
+        reason: (seg.reasons || []).join(", "),
+        selected: true });
+      remaining = remaining.filter(function(w){
+        return w.end <= seg.start || w.start >= seg.end;
+      });
+      if(remaining.length < 8) break;
+    }
+    if(!picked.length){
+      setStatus("No separate clips could be picked from this video.");
+      return;
+    }
+    picked.sort(function(a, b){ return a.start - b.start; });
+    clipQueue = picked;
+    renderClipQueue();
+    captureClipThumbs();
+    setStatus("Found " + picked.length + " clip" +
+      (picked.length === 1 ? "" : "s") +
+      " — tick the ones you want, tap one to edit it, or export the ticked ones together.");
+  });
+  $("addClipBtn").addEventListener("click", function(){
+    if(!hasVideo){ setStatus("Add a video first, then add trims as clips."); return; }
+    var s = parseFloat(startRange.value), en = parseFloat(endRange.value);
+    clipQueue.push({ start: s, end: en, score: null,
+      title: hookTitleText() ||
+        (autoWordsAll ? clipTitleFromWords(autoWordsAll, s, en)
+                      : "Clip " + fmt(s) + "–" + fmt(en)),
+      reason: "added by you", selected: true });
+    clipQueue.sort(function(a, b){ return a.start - b.start; });
+    renderClipQueue();
+    captureClipThumbs();
+    setStatus("Current trim added — " + clipQueue.length +
+      " clip(s) in the list.");
+  });
+  $("clearClipsBtn").addEventListener("click", function(){
+    clipQueue = [];
+    renderClipQueue();
+    setStatus("Clip list cleared.");
+  });
+
+  /* background music (user's own file, mixed on export) */
+  function ensureAudioGraph(){
+    if(audioGraph) return audioGraph;
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if(!AC) return null;
+    try{
+      var ctx = new AC();
+      var vidSrc = ctx.createMediaElementSource(vid);
+      var vidGain = ctx.createGain();
+      var musicSrc = ctx.createMediaElementSource($("musicEl"));
+      var musicGain = ctx.createGain();
+      var dest = ctx.createMediaStreamDestination();
+      vidSrc.connect(vidGain);
+      vidGain.connect(ctx.destination);
+      vidGain.connect(dest);
+      musicSrc.connect(musicGain);
+      musicGain.connect(ctx.destination);
+      musicGain.connect(dest);
+      audioGraph = { ctx: ctx, vidGain: vidGain,
+                     musicGain: musicGain, dest: dest };
+      syncAudioGains();
+      return audioGraph;
+    }catch(err){ return null; }
+  }
+  function syncAudioGains(){
+    if(!audioGraph) return;
+    var vol = parseFloat($("volRange").value) / 100;
+    audioGraph.vidGain.gain.value = vid.muted ? 0 : vol;
+    audioGraph.musicGain.gain.value =
+      parseFloat($("musicVolRange").value) / 100;
+  }
+  function syncMusic(){
+    var el = $("musicEl");
+    if(!musicFile || exporting) return;
+    if(vid.paused){ if(!el.paused) el.pause(); return; }
+    if(audioGraph && audioGraph.ctx.state === "suspended")
+      audioGraph.ctx.resume();
+    var s = parseFloat(startRange.value) || 0;
+    var pos = Math.max(0, vid.currentTime - s);
+    if(el.duration && isFinite(el.duration)) pos = pos % el.duration;
+    if(Math.abs(el.currentTime - pos) > 0.6){
+      try{ el.currentTime = pos; }catch(err){}
+    }
+    el.play().catch(function(){});
+  }
+  $("musicPickBtn").addEventListener("click", function(){
+    $("musicInput").click();
+  });
+  $("musicInput").addEventListener("change", function(){
+    var f = this.files && this.files[0];
+    this.value = "";
+    if(!f) return;
+    if(musicUrl) URL.revokeObjectURL(musicUrl);
+    musicFile = f;
+    musicUrl = URL.createObjectURL(f);
+    var el = $("musicEl");
+    el.src = musicUrl;
+    el.loop = true;
+    $("musicName").textContent = "♪ " + f.name +
+      " — mixed under the voice in preview and export, looped if shorter than the clip.";
+    $("musicRemoveBtn").hidden = false;
+    ensureAudioGraph();
+    syncAudioGains();
+    setStatus("Music added — press play to hear it under the voice.");
+  });
+  $("musicRemoveBtn").addEventListener("click", function(){
+    var el = $("musicEl");
+    el.pause();
+    el.removeAttribute("src");
+    if(musicUrl) URL.revokeObjectURL(musicUrl);
+    musicFile = null; musicUrl = "";
+    $("musicName").textContent = "No music added. Add an MP3/WAV from " +
+      "your device — it stays on your device and is mixed under the " +
+      "voice in the export. Only use music you have the right to post.";
+    this.hidden = true;
+    setStatus("Music removed — export keeps the original audio only.");
+  });
+  $("musicVolRange").addEventListener("input", function(){
+    $("musicVolOut").textContent = this.value + "%";
+    syncAudioGains();
+  });
+
+  /* export drawing: layout frame + hook banner */
+  function drawCoverCrop(ctx, sx, sy, sw, sh, dx, dy, dw, dh){
+    var scale = Math.max(dw / sw, dh / sh);
+    var cw = dw / scale, ch = dh / scale;
+    var cx = sx + (sw - cw) * vidPos.x;
+    var cy = sy + (sh - ch) * vidPos.y;
+    ctx.drawImage(vid, cx, cy, cw, ch, dx, dy, dw, dh);
+  }
+  function drawLayoutFrame(ctx, W, H){
+    ctx.fillStyle = "#0b0520"; ctx.fillRect(0, 0, W, H);
+    var vw = vid.videoWidth || 720, vh = vid.videoHeight || 1280;
+    if(layoutMode === "split"){
+      drawCoverCrop(ctx, 0, 0, vw / 2, vh, 0, 0, W, H / 2);
+      drawCoverCrop(ctx, vw / 2, 0, vw / 2, vh, 0, H / 2, W, H / 2);
+      ctx.fillStyle = "rgba(255,255,255,.85)";
+      ctx.fillRect(0, H / 2 - 2, W, 4);
+      return;
+    }
+    if(layoutMode === "blur"){
+      try{ ctx.filter = "blur(" + Math.round(W * 0.045) +
+        "px) brightness(.55)"; }catch(err){}
+      var bg = videoRect(W * 1.2, H * 1.2);
+      ctx.drawImage(vid, bg.x - W * 0.1, bg.y - H * 0.1, bg.w, bg.h);
+      try{ ctx.filter = "none"; }catch(err){}
+      var scale = Math.min(W / vw, H / vh);
+      var dw = vw * scale, dh = vh * scale;
+      ctx.drawImage(vid, (W - dw) / 2, (H - dh) / 2, dw, dh);
+      return;
+    }
+    var rect = videoRect(W, H);
+    ctx.drawImage(vid, rect.x, rect.y, rect.w, rect.h);
+  }
+  function drawHookTitle(ctx, W, H, t, s){
+    var text = hookTitleText();
+    if(!text) return;
+    if(hookMode === "first3" && t - s >= 3) return;
+    var fontPx = Math.max(26, W * 0.058);
+    ctx.font = '900 ' + fontPx + 'px "Archivo", sans-serif';
+    var wordsArr = text.toUpperCase().split(/\s+/);
+    var lines = [[]], lineW = 0, sp = ctx.measureText(" ").width;
+    wordsArr.forEach(function(w){
+      var ww = ctx.measureText(w).width;
+      if(lineW + ww > W - 110 && lines[lines.length - 1].length){
+        lines.push([]); lineW = 0;
+      }
+      lines[lines.length - 1].push(w);
+      lineW += ww + sp;
+    });
+    lines = lines.slice(0, 3);
+    var lineH = fontPx * 1.18;
+    var widest = 0;
+    lines.forEach(function(line){
+      widest = Math.max(widest, ctx.measureText(line.join(" ")).width);
+    });
+    var padX = fontPx * 0.7, padY = fontPx * 0.5;
+    var bw = Math.min(W - 36, widest + padX * 2);
+    var bh = lines.length * lineH + padY * 2;
+    var bx = (W - bw) / 2, by = H * 0.09 - bh / 2;
+    by = Math.max(16, by);
+    ctx.fillStyle = "rgba(13,5,36,.82)";
+    ctx.beginPath();
+    if(ctx.roundRect) ctx.roundRect(bx, by, bw, bh, fontPx * 0.5);
+    else ctx.rect(bx, by, bw, bh);
+    ctx.fill();
+    ctx.lineWidth = Math.max(3, fontPx * 0.09);
+    ctx.strokeStyle = "#c084fc";
+    ctx.stroke();
+    ctx.fillStyle = "#fff";
+    ctx.textBaseline = "middle";
+    lines.forEach(function(line, i){
+      var txt = line.join(" ");
+      ctx.fillText(txt, (W - ctx.measureText(txt).width) / 2,
+        by + padY + lineH * i + lineH / 2);
+    });
+  }
+
   /* ---------- export (canvas + MediaRecorder) ---------- */
-  $("exportBtn").addEventListener("click", function(){
-    if(!hasVideo || exporting || aiRunning) return;
+  function exportCurrentClip(label){
+    return new Promise(function(resolve, reject){
+    if(!hasVideo || exporting || aiRunning){
+      reject(new Error("busy")); return;
+    }
     if(typeof MediaRecorder === "undefined"){
       setStatus("Export is not supported in this browser — try opening it in Chrome.");
-      return;
+      reject(new Error("unsupported")); return;
     }
     exporting = true; syncPlayUI();
     vid.playbackRate = 1;
-    var btn = this; btn.disabled = true;
-    $("dlLink").style.display = "none";
+    var btn = $("exportBtn"); btn.disabled = true;
+    $("exportSelectedBtn").disabled = true;
     $("exportBar").style.display = "block";
-    setStatus("Exporting — the clip will play through once, please keep this page open…");
+    setStatus("Exporting" + (label ? " " + label : "") +
+      " — the clip will play through once, please keep this page open…");
 
-    var W = 720, H = 1280;
+    var size = exportSize(), W = size.w, H = size.h;
     var canvas = document.createElement("canvas");
     canvas.width = W; canvas.height = H;
     var ctx = canvas.getContext("2d");
     var stream = canvas.captureStream(30);
-    try{
-      var vs = vid.captureStream ? vid.captureStream() : null;
-      if(vs) vs.getAudioTracks().forEach(function(tr){ stream.addTrack(tr); });
-    }catch(err){ /* if no audio track is available, export video only */ }
+    var graph = musicFile ? ensureAudioGraph() : audioGraph;
+    if(graph){
+      if(graph.ctx.state === "suspended") graph.ctx.resume();
+      syncAudioGains();
+      graph.dest.stream.getAudioTracks().forEach(function(tr){
+        stream.addTrack(tr);
+      });
+    } else {
+      try{
+        var vs = vid.captureStream ? vid.captureStream() : null;
+        if(vs) vs.getAudioTracks().forEach(function(tr){ stream.addTrack(tr); });
+      }catch(err){ /* if no audio track is available, export video only */ }
+    }
 
     var mime = "";
     ["video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"].forEach(function(m){
       if(!mime && MediaRecorder.isTypeSupported(m)) mime = m;
     });
-    var rec = new MediaRecorder(stream, mime ? { mimeType:mime, videoBitsPerSecond:6000000 } : undefined);
+    /* bitrate follows the export size, not a fixed 720p budget */
+    var bitrate = Math.round(Math.max(1500000,
+      Math.min(9000000, W * H * 6)));
+    var rec = new MediaRecorder(stream, mime ? { mimeType:mime, videoBitsPerSecond:bitrate } : undefined);
     var chunks = [];
     rec.ondataavailable = function(e){ if(e.data.size) chunks.push(e.data); };
     rec.onstop = function(){
       exporting = false; btn.disabled = false; syncPlayUI();
       $("exportBar").style.display = "none";
+      var musicEl = $("musicEl");
+      if(musicEl && !musicEl.paused) musicEl.pause();
+      renderClipQueue();
       var blob = new Blob(chunks, { type:"video/webm" });
-      var url = URL.createObjectURL(blob);
-      var dl = $("dlLink");
-      dl.href = url;
-      dl.style.display = "inline-flex";
-      dl.textContent = "⬇ Download your short (" + (blob.size/1048576).toFixed(1) + " MB)";
-      setStatus("Done! Your short is ready — download it and post it to Reels or Shorts.");
-      dl.scrollIntoView({ behavior:"smooth", block:"center" });
+      resolve({ blob: blob, url: URL.createObjectURL(blob),
+                w: W, h: H });
     };
 
     var s = parseFloat(startRange.value), e = parseFloat(endRange.value);
     var ws = words();
-    var capPx = parseInt($("sizeRange").value, 10) * 2;
+    /* caption size scales from preview pixels to export pixels,
+       so it looks the same size in every format */
+    var capPx = parseInt($("sizeRange").value, 10) *
+      (W / (phone.clientWidth || 356));
     /* same centre the user dragged the caption to on the preview */
     var capCX = capPos.x, capCY = capPos.y;
 
     function draw(){
-      /* cover-crop the video into 9:16 */
-      var vw = vid.videoWidth || 720, vh = vid.videoHeight || 1280;
-      var scale = Math.max(W / vw, H / vh);
-      var dw = vw * scale, dh = vh * scale;
-      ctx.fillStyle = "#0b0520"; ctx.fillRect(0, 0, W, H);
-      ctx.drawImage(vid, (W - dw) / 2, (H - dh) / 2, dw, dh);
+      /* same framing as the preview: format, zoom, position, layout */
+      drawLayoutFrame(ctx, W, H);
+      drawHookTitle(ctx, W, H, vid.currentTime, s);
 
       if(ws.length){
         var frac = Math.min(1, Math.max(0, (vid.currentTime - s) / Math.max(0.5, e - s)));
@@ -5126,7 +6250,43 @@
           var total = lineTotals[li];
           var x = centerX - total / 2, y = y0 + li * lineH;
           line.forEach(function(item){
-            if(kind === "neon"){
+            if(kind === "box" || kind === "mono"){
+              var bpad = capPx * 0.18;
+              ctx.fillStyle = item.on ? curStyle.accent : "#000";
+              ctx.beginPath();
+              if(ctx.roundRect) ctx.roundRect(x - bpad,
+                y - capPx * 0.58, item.w + bpad * 2,
+                capPx * 1.16, capPx * 0.14);
+              else ctx.rect(x - bpad, y - capPx * 0.58,
+                item.w + bpad * 2, capPx * 1.16);
+              ctx.fill();
+              ctx.fillStyle = item.on ? "#111"
+                : (kind === "mono" ? "#4ade80" : "#fff");
+              ctx.fillText(item.t, x, y);
+            } else if(kind === "outline"){
+              if(item.on){
+                ctx.shadowColor = curStyle.accent;
+                ctx.shadowBlur = capPx * 0.4;
+                ctx.fillStyle = "#fff";
+                ctx.fillText(item.t, x, y);
+                ctx.shadowBlur = 0;
+              } else {
+                ctx.lineWidth = Math.max(2, capPx * 0.055);
+                ctx.strokeStyle = curStyle.accent;
+                ctx.strokeText(item.t, x, y);
+              }
+            } else if(kind === "marker" && item.on){
+              var mpad = capPx * 0.2;
+              ctx.save();
+              ctx.translate(x + item.w / 2, y);
+              ctx.rotate(-0.015);
+              ctx.fillStyle = curStyle.accent;
+              ctx.fillRect(-item.w / 2 - mpad, -capPx * 0.56,
+                item.w + mpad * 2, capPx * 1.12);
+              ctx.restore();
+              ctx.fillStyle = "#1a2e05";
+              ctx.fillText(item.t, x, y);
+            } else if(kind === "neon"){
               if(item.on){
                 ctx.shadowColor = curStyle.accent; ctx.shadowBlur = capPx * 0.55;
                 ctx.fillStyle = "#fff";
@@ -5217,22 +6377,78 @@
 
     vid.currentTime = s;
     var started = false;
-    vid.addEventListener("seeked", function onSeek(){
-      vid.removeEventListener("seeked", onSeek);
+    function beginExport(){
       if(started) return; started = true;
+      var musicEl = $("musicEl");
+      if(musicFile && musicEl){
+        try{ musicEl.currentTime = 0; }catch(err){}
+        musicEl.play().catch(function(){});
+      }
       rec.start(250);
       vid.play();
       requestAnimationFrame(draw);
+    }
+    vid.addEventListener("seeked", function onSeek(){
+      vid.removeEventListener("seeked", onSeek);
+      beginExport();
     });
-    /* fallback if the seeked event never fires */
     setTimeout(function(){
-      if(!started && exporting){
-        started = true;
-        rec.start(250);
-        vid.play();
-        requestAnimationFrame(draw);
-      }
+      if(!started && exporting) beginExport();
     }, 900);
+    });
+  }
+  $("exportBtn").addEventListener("click", function(){
+    if(!hasVideo || exporting || aiRunning) return;
+    $("dlLink").style.display = "none";
+    exportCurrentClip("").then(function(out){
+      var dl = $("dlLink");
+      dl.href = out.url;
+      dl.style.display = "inline-flex";
+      dl.textContent = "⬇ Download your clip (" + clipFormat + " · " +
+        out.w + "×" + out.h + " · " +
+        (out.blob.size/1048576).toFixed(1) + " MB)";
+      setStatus("Done! Your " + clipFormat + " clip (" + out.w + "×" +
+        out.h + ") is ready — download it and post it.");
+      dl.scrollIntoView({ behavior:"smooth", block:"center" });
+    }).catch(function(){ /* status already explains */ });
+  });
+  $("exportSelectedBtn").addEventListener("click", function(){
+    if(!hasVideo || exporting || aiRunning) return;
+    var queue = clipQueue.filter(function(c){ return c.selected; });
+    if(!queue.length) return;
+    var list = $("dlList");
+    list.innerHTML = "";
+    $("dlLink").style.display = "none";
+    var done = 0;
+    function next(){
+      if(done >= queue.length){
+        setStatus("Done! " + queue.length + " clip(s) exported — " +
+          "download each one below.");
+        list.scrollIntoView({ behavior:"smooth", block:"center" });
+        return;
+      }
+      var clip = queue[done];
+      loadClipCandidate(clip);
+      setTimeout(function(){
+        exportCurrentClip("clip " + (done + 1) + " of " +
+          queue.length).then(function(out){
+          var a = document.createElement("a");
+          a.className = "btn light dl";
+          a.href = out.url;
+          a.download = "clopish-clip-" + (done + 1) + ".webm";
+          a.textContent = "⬇ Clip " + (done + 1) + " · " +
+            fmt(clip.start) + "–" + fmt(clip.end) + " · " +
+            (out.blob.size/1048576).toFixed(1) + " MB";
+          list.appendChild(a);
+          done++;
+          next();
+        }).catch(function(){
+          setStatus("Export stopped — clip " + (done + 1) +
+            " could not be recorded in this browser.");
+        });
+      }, 450);
+    }
+    next();
   });
 
   /* ---------- SRT + copy ---------- */
@@ -5552,6 +6768,7 @@
       return;
     }
     $("heroErr").className = "hero-err";
+    hideLinkFallback();
     var p = {
       id: ++projectSeq, file: file, name: file.name,
       url: URL.createObjectURL(file), duration: 0, created: new Date()
@@ -5643,7 +6860,7 @@
     });
     presetTrim = parseFloat(b.dataset.trim) || 30;
     if(b.dataset.preset === "fill")
-      createNote("Fill Screen is always on — every export is a full 9:16 frame.");
+      createNote("Fill Screen is always on — the video fills the whole frame. Pick 9:16, 16:9 or 1:1 in the editor's Adjust panel.");
   });
   var createBox = $("createBox");
   ["dragover","dragenter"].forEach(function(ev){
@@ -5886,6 +7103,51 @@
      key, safe to ship in the page. */
   var SUPABASE_URL = "https://gkyhdejdxihinnbwwkzj.supabase.co";
   var SUPABASE_KEY = "sb_publishable_OVzULR9ieXzw3xR0dM2AFw_QsUmIVng";
+  /* Daily sign-up limit: only 5 NEW Google sign-ups per day
+     (Asia/Kolkata). Existing accounts always sign in, and secret
+     codes never touch Supabase, so they are outside the limit.
+     The limit itself is enforced on the server by a Supabase
+     "Before User Created" auth hook — a counter in this page
+     could be bypassed by anyone, so the page only asks the
+     server how many of today's slots are left (rpc below) and
+     shows a clear message. One-time setup in the Supabase
+     dashboard: run this in the SQL editor, then enable the
+     function under Authentication -> Hooks -> Before User Created.
+
+     create or replace function public.clopish_daily_signup_limit(event jsonb)
+     returns jsonb language plpgsql security definer set search_path = ''
+     as $$
+     declare used_today int;
+     begin
+       perform pg_advisory_xact_lock(hashtext('clopish_daily_signup_limit'));
+       select count(*) into used_today from auth.users
+        where (created_at at time zone 'Asia/Kolkata')::date
+            = (now() at time zone 'Asia/Kolkata')::date;
+       if used_today >= 5 then
+         return jsonb_build_object('error', jsonb_build_object(
+           'http_code', 403,
+           'message', 'Daily sign-up limit full. Please try again tomorrow.'));
+       end if;
+       return '{}'::jsonb;
+     end; $$;
+     grant usage on schema public to supabase_auth_admin;
+     grant execute on function public.clopish_daily_signup_limit(jsonb)
+       to supabase_auth_admin;
+     revoke execute on function public.clopish_daily_signup_limit(jsonb)
+       from authenticated, anon, public;
+
+     create or replace function public.clopish_signup_slots()
+     returns int language sql security definer set search_path = ''
+     as $$
+       select greatest(0, 5 - count(*)::int) from auth.users
+        where (created_at at time zone 'Asia/Kolkata')::date
+            = (now() at time zone 'Asia/Kolkata')::date;
+     $$;
+     revoke execute on function public.clopish_signup_slots()
+       from public;
+     grant execute on function public.clopish_signup_slots()
+       to anon, authenticated;
+  */
   var supa = null;
   var authUser = null;
   var authBusy = false;
@@ -5894,22 +7156,143 @@
   var pendingAuthAction = null; /* where to go after login */
   /* Secret code access: the owner shares these codes privately,
      so those people can use the dashboard, editor and Blue Berry
-     AI without Google login. Each code carries its owner's name,
-     shown in the nav, sidebar and account instead of a generic
-     label. A correct code is remembered in this browser
-     (localStorage, like the theme and saved keys) so it is asked
-     once; Sign out forgets it. Only the name is remembered,
-     never the code itself. */
-  var SECRET_CODES = [
-    { code: "BlueBerryXvansh", name: "VANSH" },
-    { code: "dimple", name: "VISHAL" }
-  ];
-  /* case-sensitive: exact match only, either code opens the site */
-  var SECRET_STORAGE = "clopish-secret-access";
+     AI without Google login. Each code carries its owner's name
+     (for example VANSH or VISHAL), shown in the nav, sidebar and
+     account instead of a generic label.
+     The codes are checked on the SERVER (Supabase RPC), never in
+     this page: no code and no hash of a code is shipped here, so
+     there is nothing to read out of the source and nothing to
+     crack offline. A correct code returns a server-signed token
+     (30 days) that this browser remembers; on a return visit the
+     server verifies that token before the dashboard opens, so a
+     value typed into browser storage by hand does not work.
+     Sign out forgets the token. Secret codes never create a
+     Supabase user, so they stay outside the daily sign-up limit.
+     One-time setup in the Supabase dashboard SQL editor (codes
+     are typed only there, never in this file; use long codes —
+     a short guessable code can be guessed online, and the
+     server locks an address out after 20 wrong tries an hour):
+
+     create extension if not exists pgcrypto with schema extensions;
+     create table if not exists public.clopish_secret_codes(
+       name text primary key, salt text not null, hash text not null);
+     create table if not exists public.clopish_gate_secret(
+       secret text not null);
+     create table if not exists public.clopish_secret_attempts(
+       ip_hash text not null, tried_at timestamptz not null default now());
+     alter table public.clopish_secret_codes enable row level security;
+     alter table public.clopish_gate_secret enable row level security;
+     alter table public.clopish_secret_attempts enable row level security;
+     revoke all on public.clopish_secret_codes,
+       public.clopish_gate_secret, public.clopish_secret_attempts
+       from anon, authenticated, public;
+     insert into public.clopish_gate_secret
+       select encode(extensions.gen_random_bytes(32),'hex')
+       where not exists (select 1 from public.clopish_gate_secret);
+     -- one row per friend; replace NAME, SALT (any random text)
+     -- and CODE with the real values, only in the SQL editor:
+     insert into public.clopish_secret_codes(name,salt,hash) values
+       ('VANSH','SALT-1',encode(extensions.digest(
+         'SALT-1:CODE-1','sha256'),'hex')),
+       ('VISHAL','SALT-2',encode(extensions.digest(
+         'SALT-2:CODE-2','sha256'),'hex'))
+     on conflict (name) do update
+       set salt=excluded.salt, hash=excluded.hash;
+     -- to ban a code later: delete its row from clopish_secret_codes
+     -- (already-issued tokens then stop verifying too).
+
+     create or replace function public.clopish_check_secret_code(code text)
+     returns jsonb language plpgsql security definer set search_path=''
+     as $$
+     declare
+       gate text; ip text; ip_h text; fails int;
+       hit record; expiry bigint; payload text;
+     begin
+       select secret into gate from public.clopish_gate_secret limit 1;
+       if gate is null then return null; end if;
+       ip := split_part(coalesce(
+         current_setting('request.headers',true)::jsonb
+           ->>'x-forwarded-for','unknown'),',',1);
+       ip_h := encode(extensions.hmac(ip,gate,'sha256'),'hex');
+       delete from public.clopish_secret_attempts
+         where tried_at < now() - interval '1 day';
+       select count(*) into fails from public.clopish_secret_attempts
+         where ip_hash=ip_h and tried_at > now() - interval '1 hour';
+       if fails >= 20 then return null; end if;
+       select name into hit from public.clopish_secret_codes
+         where hash = encode(extensions.digest(
+           salt||':'||coalesce(code,''),'sha256'),'hex')
+         limit 1;
+       if hit.name is null then
+         insert into public.clopish_secret_attempts(ip_hash)
+           values (ip_h);
+         return null;
+       end if;
+       expiry := extract(epoch from now() + interval '30 days')::bigint;
+       payload := hit.name||'.'||expiry;
+       return jsonb_build_object('name',hit.name,'token',
+         payload||'.'||encode(extensions.hmac(
+           payload,gate,'sha256'),'hex'));
+     end; $$;
+     create or replace function
+       public.clopish_verify_secret_token(token text)
+     returns text language plpgsql security definer set search_path=''
+     as $$
+     declare gate text; parts text[]; payload text;
+     begin
+       select secret into gate from public.clopish_gate_secret limit 1;
+       parts := string_to_array(coalesce(token,''),'.');
+       if gate is null or array_length(parts,1) <> 3 then
+         return null; end if;
+       if parts[2]::bigint < extract(epoch from now())::bigint then
+         return null; end if;
+       if not exists (select 1 from public.clopish_secret_codes
+                      where name=parts[1]) then
+         return null; end if;
+       payload := parts[1]||'.'||parts[2];
+       if parts[3] = encode(extensions.hmac(
+            payload,gate,'sha256'),'hex')
+         then return parts[1]; end if;
+       return null;
+     exception when others then return null;
+     end; $$;
+     revoke execute on function
+       public.clopish_check_secret_code(text),
+       public.clopish_verify_secret_token(text) from public;
+     grant execute on function
+       public.clopish_check_secret_code(text),
+       public.clopish_verify_secret_token(text)
+       to anon, authenticated;
+  */
+  /* Wrong-code throttle in this tab as well: 5 wrong tries lock
+     the code box for a minute (the server limit above is the
+     real one). */
+  var SECRET_TRIES_KEY = "clopish-secret-tries";
+  function secretLockSecondsLeft(){
+    try{
+      var v = JSON.parse(window.sessionStorage.getItem(
+        SECRET_TRIES_KEY) || "null");
+      if(v && v.until && v.until > Date.now())
+        return Math.ceil((v.until - Date.now()) / 1000);
+    }catch(err){ /* storage blocked: no throttle memory */ }
+    return 0;
+  }
+  function noteSecretTry(ok){
+    try{
+      if(ok){ window.sessionStorage.removeItem(SECRET_TRIES_KEY); return; }
+      var v = JSON.parse(window.sessionStorage.getItem(
+        SECRET_TRIES_KEY) || "null") || { n: 0, until: 0 };
+      v.n = (v.n || 0) + 1;
+      if(v.n >= 5){ v.until = Date.now() + 60000; v.n = 0; }
+      window.sessionStorage.setItem(SECRET_TRIES_KEY,
+        JSON.stringify(v));
+    }catch(err){ /* storage blocked: nothing to remember */ }
+  }
+  var SECRET_STORAGE = "clopish-secret-token";
   var secretAccess = false;
   var AUTH_INTENTS = ["dashboard", "editor", "makeclips", "chat",
     "upload-home", "upload-dashboard", "upload-projects",
-    "upload-editor", "upload-makeclips"];
+    "upload-editor", "upload-makeclips", "link-home"];
   /* Google login leaves the page and comes back, so
      the destination is kept for that one return trip. It is only
      a page name, never user data, and is cleared once used, on
@@ -5967,16 +7350,24 @@
       "Your Google password stays with Google — Clopish never " +
       "sees it. Login is free, and Blue Berry AI opens right " +
       "after. A secret code opens it without Google login. " +
+      "Only 5 new sign-ups open each day; if today's are full, " +
+      "please try again tomorrow. Existing accounts and secret " +
+      "codes always work. " +
       "By continuing, you agree to the Terms and Privacy Policy." :
       "Your Google password stays with Google — Clopish never " +
       "sees it. Login is free, and your dashboard opens right " +
       "after. A secret code opens it without Google login. " +
+      "Only 5 new sign-ups open each day; if today's are full, " +
+      "please try again tomorrow. Existing accounts and secret " +
+      "codes always work. " +
       "By continuing, you agree to the Terms and Privacy Policy.";
     authMsg("");
   }
   function paintAvatar(imgId, initialId, photo, initial){
     var img = $(imgId), ini = $(initialId);
     ini.textContent = initial;
+    /* profile photos come from Google — https only, nothing else */
+    if(photo && !/^https:\/\//i.test(photo)) photo = "";
     if(photo){
       img.onerror = function(){ img.hidden = true; ini.hidden = false; };
       img.src = photo;
@@ -6047,6 +7438,16 @@
       return;
     }
     openApp("clipping");
+    if(intent === "link-home"){
+      /* came with a pasted link: carry on loading it right away */
+      var link = takePendingLink();
+      if(link) attemptLinkLoad(link);
+      else {
+        createNote("✓ You are signed in — paste your YouTube / Instagram link above and tap ✦ Make clips.");
+        $("ytLink").focus();
+      }
+      return;
+    }
     if(intent === "makeclips" || intent === "upload-makeclips"){
       if(projectById(pendingProjectId)) makeClipsFlow();
       else createNote("✓ You are signed in — upload a video, then tap ✦ Make clips.");
@@ -6089,30 +7490,20 @@
     /* plain sign-in from the homepage: stay where they were */
     if(appView.hidden) homeView.hidden = false;
   }
-  function rememberSecretAccess(name){
-    try{ window.localStorage.setItem(SECRET_STORAGE, name || "1"); }
-    catch(err){ /* private mode: access lasts this visit only */ }
+  function rememberSecretAccess(token){
+    try{
+      if(token) window.localStorage.setItem(SECRET_STORAGE, token);
+    }catch(err){ /* private mode: access lasts this visit only */ }
   }
   function forgetSecretAccess(){
     secretAccess = false;
-    try{ window.localStorage.removeItem(SECRET_STORAGE); }
-    catch(err){ /* nothing remembered to forget */ }
-  }
-  /* The remembered value is the code owner's name (VANSH or
-     VISHAL), so a return visit still shows the right username.
-     Browsers remembered before names existed hold "1" and keep
-     the old generic label until the code is entered again. */
-  function rememberedSecretName(){
     try{
-      var v = window.localStorage.getItem(SECRET_STORAGE);
-      if(v === "1") return "Friend";
-      for(var i = 0; i < SECRET_CODES.length; i++)
-        if(SECRET_CODES[i].name === v) return v;
-      return null;
-    }catch(err){ return null; }
+      window.localStorage.removeItem(SECRET_STORAGE);
+    }catch(err){ /* nothing remembered to forget */ }
   }
-  function hasRememberedSecretAccess(){
-    return rememberedSecretName() !== null;
+  function rememberedSecretToken(){
+    try{ return window.localStorage.getItem(SECRET_STORAGE) || ""; }
+    catch(err){ return ""; }
   }
   /* Correct secret code: same signed-in state as Google login, so
      the dashboard, upload, Make clips and editor all open. From
@@ -6125,30 +7516,59 @@
     if(openDashboard && !pendingAuthAction && !readAuthIntent())
       pendingAuthAction = "dashboard";
     unlockSite({ id: "secret-code", email: "Secret code access",
-      user_metadata: { name: name || rememberedSecretName() || "Friend" } });
+      user_metadata: { name: name || "Friend" } });
   }
-  /* The username for a code, or null when the code is not right */
-  function secretNameFor(value){
+  /* Ask the server whether a code is right. Resolves to
+     {name, token} for a correct code, null for a wrong one, or
+     "unavailable" when the check itself could not run (offline,
+     login library still loading) — never a guess either way. */
+  function checkSecretCode(value){
     var code = (value || "").trim();
-    for(var i = 0; i < SECRET_CODES.length; i++)
-      if(SECRET_CODES[i].code === code) return SECRET_CODES[i].name;
-    return null;
+    if(!code) return Promise.resolve(null);
+    if(!supa || !supa.rpc){
+      initSupabase();
+      return Promise.resolve("unavailable");
+    }
+    return supa.rpc("clopish_check_secret_code", { code: code })
+      .then(function(res){
+        if(res && res.error) return "unavailable";
+        var data = res && res.data;
+        if(data && data.name && data.token)
+          return { name: data.name, token: data.token };
+        return null;
+      }).catch(function(){ return "unavailable"; });
   }
   function trySecretCode(){
     var input = $("authSecretInput");
-    var name = secretNameFor(input.value);
-    if(name){
-      input.removeAttribute("aria-invalid");
-      input.value = "";
-      rememberSecretAccess(name);
-      unlockWithSecretCode(true, name);
-    } else {
-      input.setAttribute("aria-invalid", "true");
-      authMsg("That secret code is not right — check it and try again, " +
-        "or continue with Google.");
-      input.focus();
-      input.select();
+    var locked = secretLockSecondsLeft();
+    if(locked){
+      authMsg("Too many wrong tries — wait " + locked +
+        " seconds, then try the secret code again.");
+      return;
     }
+    checkSecretCode(input.value).then(function(result){
+      if(result && result !== "unavailable"){
+        noteSecretTry(true);
+        input.removeAttribute("aria-invalid");
+        input.value = "";
+        rememberSecretAccess(result.token);
+        unlockWithSecretCode(true, result.name);
+      } else if(result === "unavailable"){
+        authMsg("The secret code could not be checked right now — " +
+          "check your internet and try again, or continue with Google.");
+      } else {
+        noteSecretTry(false);
+        input.setAttribute("aria-invalid", "true");
+        var left = secretLockSecondsLeft();
+        authMsg(left ?
+          "Too many wrong tries — wait " + left +
+            " seconds, then try the secret code again." :
+          "That secret code is not right — check it and try again, " +
+            "or continue with Google.");
+        input.focus();
+        input.select();
+      }
+    });
   }
   function resetSecretForm(){
     $("authSecretForm").hidden = true;
@@ -6158,6 +7578,7 @@
   }
   function openAuth(mode, intent){
     if(authUser) return; /* already in — nothing to open */
+    signupFullWarned = false;
     pendingAuthAction = intent || null;
     storeAuthIntent(pendingAuthAction);
     setAuthMode(mode || "signin", pendingAuthAction);
@@ -6178,6 +7599,7 @@
   function closeAuth(){
     pendingAuthAction = null;
     storeAuthIntent(null);
+    clearPendingLink();
     $("authView").hidden = true;
     document.body.classList.remove("auth-open");
     document.body.classList.remove("pop-open");
@@ -6186,11 +7608,54 @@
     /* Back always lands on the open homepage when signed out */
     if(!authUser && !appView.hidden) closeApp();
   }
+  var signupFullWarned = false;
   function signInWithGoogle(){
     if(authBusy) return;
     if(!supa){
       authMsg("Login is still loading — check your internet, then tap Continue with Google again.");
       initSupabase();
+      return;
+    }
+    /* Ask the server if today's 5 new sign-up slots are gone.
+       The page cannot know before Google login whether this is a
+       new or an existing account, so a full day only warns first:
+       existing accounts tap once more and sign in as usual, new
+       sign-ups are stopped by the server hook with the same
+       message. If the check itself fails, login proceeds — the
+       server hook is the real limit either way. */
+    if(!signupFullWarned && supa.rpc){
+      setAuthBusy(true, "Checking…");
+      var answered = false;
+      var timer = setTimeout(function(){
+        if(answered) return;
+        answered = true;
+        signupFullWarned = true;
+        setAuthBusy(false);
+        signInWithGoogle();
+      }, 2500);
+      supa.rpc("clopish_signup_slots").then(function(res){
+        if(answered) return;
+        answered = true;
+        clearTimeout(timer);
+        setAuthBusy(false);
+        if(res && !res.error && res.data === 0){
+          signupFullWarned = true;
+          authMsg("Today's 5 new sign-ups are full — please try " +
+            "again tomorrow (kal phir try karo). Already have an " +
+            "account? Tap Continue with Google again to sign in. " +
+            "A secret code also works right now.");
+          return;
+        }
+        signupFullWarned = true;
+        signInWithGoogle();
+      }).catch(function(){
+        if(answered) return;
+        answered = true;
+        clearTimeout(timer);
+        signupFullWarned = true;
+        setAuthBusy(false);
+        signInWithGoogle();
+      });
       return;
     }
     setAuthBusy(true, "Opening Google…");
@@ -6217,6 +7682,7 @@
   function leaveDashboard(message){
     pendingAuthAction = null;
     storeAuthIntent(null);
+    clearPendingLink();
     if(!$("groqKeyPop").hidden) closeGroqKeyPop();
     $("authView").hidden = true;
     document.body.classList.remove("auth-open");
@@ -6384,22 +7850,43 @@
   $("secretCodeForm").addEventListener("submit", function(e){
     e.preventDefault();
     var input = $("secretCodeInput");
-    var name = secretNameFor(input.value);
-    if(name){
-      input.removeAttribute("aria-invalid");
-      input.value = "";
-      rememberSecretAccess(name);
-      unlockWithSecretCode(true, name); /* closes box, opens dashboard */
-    } else {
-      var err = $("secretCodeErr");
-      err.textContent = (input.value || "").trim() ?
-        "That secret code is not right — check it and try again." :
-        "Enter your secret code first.";
+    var err = $("secretCodeErr");
+    function showErr(text){
+      err.textContent = text;
       err.className = "key-pop-err show";
       input.setAttribute("aria-invalid", "true");
       input.focus();
       input.select();
     }
+    var locked = secretLockSecondsLeft();
+    if(locked){
+      showErr("Too many wrong tries — wait " + locked +
+        " seconds, then try again.");
+      return;
+    }
+    if(!(input.value || "").trim()){
+      showErr("Enter your secret code first.");
+      return;
+    }
+    checkSecretCode(input.value).then(function(result){
+      if(result && result !== "unavailable"){
+        noteSecretTry(true);
+        input.removeAttribute("aria-invalid");
+        input.value = "";
+        rememberSecretAccess(result.token);
+        unlockWithSecretCode(true, result.name); /* closes box, opens dashboard */
+      } else if(result === "unavailable"){
+        showErr("The secret code could not be checked right now — " +
+          "check your internet and try again.");
+      } else {
+        noteSecretTry(false);
+        var left = secretLockSecondsLeft();
+        showErr(left ?
+          "Too many wrong tries — wait " + left +
+            " seconds, then try again." :
+          "That secret code is not right — check it and try again.");
+      }
+    });
   });
   /* a failed Google return leaves its reason in the URL — show
      the sign-in page with it, destination kept for the retry */
@@ -6409,17 +7896,50 @@
     var m = raw.match(/error_description=([^&]+)/);
     if(m){
       try{
+        var reason = decodeURIComponent(m[1].replace(/\+/g, " "));
         openAuth("signin", readAuthIntent());
-        authMsg("Login did not finish: " +
-          decodeURIComponent(m[1].replace(/\+/g, " ")) +
-          " Please tap Continue with Google and try again.");
+        if(/daily sign-up limit|sign-up limit full|try again tomorrow/i
+             .test(reason))
+          authMsg("Today's 5 new sign-ups are full — please try " +
+            "again tomorrow (kal phir try karo). Already have an " +
+            "account? Sign in with the same Google account. A " +
+            "secret code also works right now.");
+        else
+          authMsg("Login did not finish: " + reason +
+            " Please tap Continue with Google and try again.");
+        /* drop the one-time error details from the address bar */
+        if(window.history && window.history.replaceState)
+          window.history.replaceState(null, "",
+            window.location.pathname);
       }catch(err){ /* homepage stays open */ }
     }
   })();
   setAuthBusy(true, "Checking login…");
-  /* a browser that already entered the secret code stays in */
-  if(hasRememberedSecretAccess()) unlockWithSecretCode(false);
   initSupabase();
+  /* A browser that already entered the secret code stays in —
+     but only after the server verifies its signed token. A
+     token the server rejects (expired, or its code was banned)
+     is forgotten and the visitor simply stays signed out. */
+  (function restoreSecretAccess(){
+    var token = rememberedSecretToken();
+    if(!token) return;
+    var tries = 0;
+    (function attempt(){
+      if(authUser || secretAccess) return;
+      if(!supa || !supa.rpc){
+        if(++tries <= 20) setTimeout(attempt, 500);
+        return;
+      }
+      supa.rpc("clopish_verify_secret_token", { token: token })
+        .then(function(res){
+          if(authUser || secretAccess) return;
+          var name = res && !res.error ? res.data : null;
+          if(name) unlockWithSecretCode(false, name);
+          else if(res && !res.error) forgetSecretAccess();
+          /* a failed check (offline) keeps the token for later */
+        }).catch(function(){ /* keep the token, stay signed out */ });
+    })();
+  })();
 
   /* Start making your clip only brings you to the upload box — the
      dashboard opens after a video is actually uploaded, not before. */
@@ -6427,6 +7947,295 @@
     e.preventDefault();
     if(!requireLogin("upload-home")) return;
     goToUploadBox();
+  });
+
+  /* ---------- clip from a pasted link ----------
+     Homepage link box and the dashboard link field share this.
+     Direct video files load straight from the link. YouTube and
+     Instagram block direct browser downloads, so those links go
+     to free public cobalt servers, tried one by one until one
+     returns the video (verified working 2026-12-30 with a real
+     YouTube and a real Instagram link). If every server fails,
+     the dashboard says so plainly and offers the upload button
+     right there instead. No link is promised to work. */
+  var pendingLink = null;  /* link waiting for login to finish */
+  var linkLoading = false;
+  /* Google login leaves the page and comes back, so the pasted
+     link is kept for that one return trip only (like the login
+     destination above) and cleared as soon as it is used, on
+     Back, and on sign out. */
+  function storePendingLink(link){
+    pendingLink = link;
+    try{ window.sessionStorage.setItem("clopish-pending-link", link); }
+    catch(err){ /* private mode: secret code still resumes it */ }
+  }
+  function clearPendingLink(){
+    pendingLink = null;
+    try{ window.sessionStorage.removeItem("clopish-pending-link"); }
+    catch(err){ /* nothing kept */ }
+  }
+  function takePendingLink(){
+    var link = pendingLink;
+    if(!link){
+      try{ link = window.sessionStorage.getItem("clopish-pending-link"); }
+      catch(err){ link = null; }
+    }
+    clearPendingLink();
+    return cleanLink(link);
+  }
+  /* Private / loopback / link-local hosts are never fetched and
+     never sent to the download servers: a pasted link must not be
+     able to reach the visitor's own home network. (A public name
+     that secretly resolves to a private address cannot be seen
+     from the browser; the browser's own private-network rules
+     are the backstop there.) */
+  function isPrivateHost(host){
+    var h = (host || "").toLowerCase().replace(/^\[|\]$/g, "");
+    if(h === "localhost" || /\.(local|internal|home|lan)$/.test(h))
+      return true;
+    if(h.indexOf(":") !== -1) /* IPv6 literal */
+      return h === "::1" || h === "::" ||
+        /^f[cd][0-9a-f]{2}:/.test(h) || /^fe[89ab][0-9a-f]:/.test(h);
+    var m = h.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+    if(!m) return false;
+    var a = +m[1], b = +m[2];
+    return a === 0 || a === 10 || a === 127 ||
+      (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) ||
+      (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127) ||
+      (a === 198 && (b === 18 || b === 19)) || a >= 240;
+  }
+  /* a usable public http(s) link, or null — bare domains get
+     https://. Links carrying a username/password are refused, so
+     credentials are never sent to a download server. */
+  function cleanLink(raw){
+    var v = (raw || "").trim();
+    if(!v) return null;
+    if(!/^https?:\/\//i.test(v)) v = "https://" + v;
+    try{
+      var u = new URL(v);
+      if(u.protocol !== "http:" && u.protocol !== "https:") return null;
+      if(u.username || u.password) return null;
+      if(u.hostname.indexOf(".") === -1) return null;
+      if(isPrivateHost(u.hostname)) return null;
+      return u.href;
+    }catch(err){ return null; }
+  }
+  function hideLinkFallback(){
+    $("linkFallback").hidden = true;
+  }
+  function showLinkFallback(link, message){
+    createNote(message);
+    $("linkOpenBtn").href = link;
+    $("linkFallback").hidden = false;
+    $("linkUploadBtn").focus({ preventScroll: true });
+  }
+  function syncLinkButtons(){
+    var heroBtn = $("heroLinkBtn");
+    heroBtn.disabled = linkLoading;
+    heroBtn.innerHTML = linkLoading ? "Loading link…" :
+      "Clip from link &nbsp;↗";
+    $("makeClipsBtn").disabled = linkLoading;
+  }
+  function linkFileName(link, type){
+    var name = "";
+    try{
+      name = decodeURIComponent(
+        new URL(link).pathname.split("/").pop() || "");
+    }catch(err){ name = ""; }
+    if(/\.(mp4|mov|webm|m4v|mkv|3gp)$/i.test(name))
+      return name.slice(0, 80);
+    var ext = type && type.indexOf("webm") !== -1 ? ".webm" :
+      type && type.indexOf("quicktime") !== -1 ? ".mov" : ".mp4";
+    return "linked-video" + ext;
+  }
+  /* Free public cobalt servers, tried in order. The first was
+     verified 2026-12-30 returning a real YouTube video and a
+     real Instagram reel to a browser (CORS-open). The rest are
+     community instances whose policies change often — each is
+     one bounded try. Last, two no-CORS instances are tried
+     through free CORS proxies. */
+  var COBALT_SERVERS = [
+    "https://rue-cobalt.xenon.zone",
+    "https://cobaltapi.kittycat.boo",
+    "https://cobaltapi.squair.xyz",
+    "https://nuko-c.meowing.de",
+    "https://lime.clxxped.lol",
+    "https://cobalt-backend.canine.tools",
+    "https://api.cobalt.rpkiinval.id",
+    "https://capi.3kh0.net"
+  ];
+  var COBALT_VIA_PROXY = [
+    "https://corsproxy.io/?url=" +
+      encodeURIComponent("https://api.cobalt.liubquanti.click/"),
+    "https://api.codetabs.com/v1/proxy?quest=" +
+      encodeURIComponent("https://api.cobalt.liubquanti.click/"),
+    "https://corsproxy.io/?url=" +
+      encodeURIComponent("https://dwnld.nichind.dev/")
+  ];
+  function fetchTimed(url, opts, ms){
+    opts = opts || {};
+    if(typeof AbortController === "undefined") return fetch(url, opts);
+    var ctl = new AbortController();
+    var timer = setTimeout(function(){ ctl.abort(); }, ms);
+    opts.signal = ctl.signal;
+    return fetch(url, opts).then(function(res){
+      clearTimeout(timer);
+      return res;
+    }, function(err){
+      clearTimeout(timer);
+      throw err;
+    });
+  }
+  /* download the actual video file a server (or the link itself)
+     points at; rejects anything that is not a plausible video */
+  function fetchVideoFile(url, filename){
+    /* the address a download server hands back is checked the
+       same way as a pasted link: public http(s) only, no
+       credentials, no private-network hosts */
+    var parsed = null;
+    try{ parsed = new URL(url); }catch(err){ parsed = null; }
+    if(!parsed ||
+       (parsed.protocol !== "http:" && parsed.protocol !== "https:") ||
+       parsed.username || parsed.password ||
+       isPrivateHost(parsed.hostname))
+      return Promise.reject(new Error("blocked"));
+    if(parsed.protocol === "http:" &&
+       window.location.protocol === "https:")
+      return Promise.reject(new Error("blocked"));
+    var MAX_BYTES = 900 * 1024 * 1024;
+    return fetchTimed(url, { credentials: "omit" }, 240000)
+      .then(function(res){
+        if(!res.ok) throw new Error("blocked");
+        var type = (res.headers.get("content-type") || "").toLowerCase();
+        var len = parseInt(res.headers.get("content-length") || "0", 10);
+        if(len > MAX_BYTES) throw new Error("too-big");
+        if(type.indexOf("text/html") === 0 ||
+           type.indexOf("application/json") === 0)
+          throw new Error("blocked");
+        /* stream with a hard cap, so a server that lies about (or
+           omits) its size cannot fill the phone's memory first */
+        if(res.body && res.body.getReader){
+          var reader = res.body.getReader();
+          var chunks = [], total = 0;
+          function pump(){
+            return reader.read().then(function(step){
+              if(step.done)
+                return new Blob(chunks,
+                  { type: type || "video/mp4" });
+              total += step.value.length;
+              if(total > MAX_BYTES){
+                try{ reader.cancel(); }catch(err){}
+                throw new Error("too-big");
+              }
+              chunks.push(step.value);
+              return pump();
+            });
+          }
+          return pump();
+        }
+        return res.blob();
+      }).then(function(blob){
+        if(!blob || blob.size < 1024) throw new Error("blocked");
+        if(blob.size > 900 * 1024 * 1024) throw new Error("too-big");
+        var name = filename && /\.(mp4|mov|webm|m4v)$/i.test(filename) ?
+          filename.slice(0, 90) : linkFileName(url, blob.type);
+        return new File([blob], name,
+          { type: blob.type || "video/mp4" });
+      });
+  }
+  /* one cobalt server: link in, video File out */
+  function cobaltTry(endpoint, link){
+    return fetchTimed(endpoint, {
+      method: "POST",
+      headers: { "Accept": "application/json",
+                 "Content-Type": "application/json" },
+      body: JSON.stringify({ url: link, videoQuality: "720",
+                             filenameStyle: "basic" }),
+      credentials: "omit", referrerPolicy: "no-referrer"
+    }, 30000).then(function(res){
+      return res.json().catch(function(){ return null; });
+    }).then(function(data){
+      if(!data) throw new Error("blocked");
+      if((data.status === "tunnel" || data.status === "redirect") &&
+         data.url)
+        return fetchVideoFile(data.url, data.filename);
+      if(data.status === "picker" && data.picker){
+        var item = null;
+        for(var i = 0; i < data.picker.length; i++)
+          if(data.picker[i].type === "video" && data.picker[i].url){
+            item = data.picker[i]; break;
+          }
+        if(item) return fetchVideoFile(item.url, data.filename);
+      }
+      throw new Error("blocked");
+    });
+  }
+  function attemptLinkLoad(link){
+    if(linkLoading) return;
+    /* clipping is dashboard work: sign-in first, link after */
+    if(!requireLogin("link-home")){ storePendingLink(link); return; }
+    openApp("clipping");
+    $("ytLink").value = link;
+    hideLinkFallback();
+    linkLoading = true;
+    syncLinkButtons();
+    var directFile = /\.(mp4|mov|webm|m4v)(\?|#|$)/i.test(link);
+    var steps = [];
+    if(directFile)
+      steps.push(function(){ return fetchVideoFile(link, null); });
+    COBALT_SERVERS.concat(COBALT_VIA_PROXY).forEach(function(ep){
+      steps.push(function(){ return cobaltTry(ep, link); });
+    });
+    if(!directFile)
+      steps.push(function(){ return fetchVideoFile(link, null); });
+    var total = steps.length, tooBig = false;
+    function run(i){
+      if(i >= total){
+        linkLoading = false;
+        syncLinkButtons();
+        showLinkFallback(link, tooBig ?
+          "That video is very large for the browser to load from a " +
+          "link. Download it first, then upload it here and " +
+          "clipping works the same." :
+          "This link could not be loaded — YouTube and Instagram " +
+          "block direct browser downloads, and the free servers " +
+          "could not fetch it either. Download the video first, " +
+          "then upload it here and clipping works the same.");
+        return;
+      }
+      createNote("Trying to load the video from your link… " +
+        "(free server " + (i + 1) + " of " + total + ")");
+      steps[i]().then(function(file){
+        linkLoading = false;
+        syncLinkButtons();
+        handlePickedFile(file, "dashboard");
+        createNote("✓ Video loaded from your link — tap ✦ Make clips " +
+          "and AI finds the best moment, or open the project below " +
+          "to edit it yourself.");
+      }).catch(function(err){
+        if(err && err.message === "too-big") tooBig = true;
+        run(i + 1);
+      });
+    }
+    run(0);
+  }
+  $("heroLinkForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    var link = cleanLink($("heroLink").value);
+    var he = $("heroErr");
+    if(!link){
+      he.textContent = "Paste a full YouTube or Instagram link " +
+        "first — for example https://youtube.com/watch?v=… or " +
+        "https://instagram.com/reel/…";
+      he.className = "hero-err show";
+      $("heroLink").focus();
+      return;
+    }
+    he.className = "hero-err";
+    attemptLinkLoad(link);
+  });
+  $("linkUploadBtn").addEventListener("click", function(){
+    openPicker("makeclips");
   });
 
   /* Make clips with a video selected starts right away. With no
@@ -6446,15 +8255,23 @@
       return;
     }
     if($("ytLink").value.trim()){
-      createNote("YouTube links cannot be downloaded inside the browser yet — pick the downloaded video file and Make clips starts right away.");
-    } else {
-      createNote("No video selected yet — pick your video and Make clips starts right away.");
+      var link = cleanLink($("ytLink").value);
+      if(link){ attemptLinkLoad(link); return; }
+      createNote("That does not look like a full link — paste the " +
+        "whole YouTube or Instagram link, or upload the video file.");
+      $("ytLink").focus();
+      return;
     }
+    createNote("No video selected yet — pick your video and Make clips starts right away.");
     openPicker("makeclips");
   }
   $("makeClipsBtn").addEventListener("click", makeClipsFlow);
   $("ytLink").addEventListener("keydown", function(e){
-    if(e.key === "Enter"){ e.preventDefault(); $("makeClipsBtn").click(); }
+    if(e.key !== "Enter") return;
+    e.preventDefault();
+    var link = cleanLink($("ytLink").value);
+    if(link) attemptLinkLoad(link);
+    else $("makeClipsBtn").click();
   });
 
   /* options + settings stay in sync with the editor controls */
@@ -6564,8 +8381,11 @@
     "@ai_with_reze. On Clopish, anyone can upload a video, trim it, " +
     "add word-by-word AI captions (Groq Large with a free Groq " +
     "key, Google Gemini with a free AI Studio key, or Auto Free " +
-    "with no key at all), pick caption " +
-    "styles, and export a 9:16 clip for Shorts and Reels. The " +
+    "with no key at all), pick from 23 caption " +
+    "styles, add a hook title, split or blur-background layout, " +
+    "speaker focus, background music from their own file, pick " +
+    "several top clips from one video and export them one after " +
+    "another, and export a 9:16 clip for Shorts and Reels. The " +
     "homepage is open to everyone; the dashboard, upload and " +
     "editor ask for a free login first, then open right away. " +
     "Help with anything: clipping, captions, hooks, " +
@@ -6662,7 +8482,8 @@
       "Hi! I am Blue Berry AI 🫐 Ask me anything — viral hooks, reel " +
       "scripts, titles, hashtags, or how to make clips and captions " +
       "here. I run free with no key; pick Groq or Google Gemini " +
-      "above if you have your own free key for faster answers.");
+      "above if you have your own free key for faster answers. " +
+      "Please never share passwords, API keys or private links here.");
   }
   /* Apple-style open/close: the window springs out of the AI Chat
      button (growing from the button's centre, slight overshoot,
@@ -6885,6 +8706,10 @@
   });
 
   function fetchWithTimeout(url, options, ms){
+    options = options || {};
+    /* chat text and API keys go only to the engine answering */
+    if(!options.referrerPolicy) options.referrerPolicy = "no-referrer";
+    if(!options.credentials) options.credentials = "omit";
     var controller = ("AbortController" in window) ? new AbortController() : null;
     var timer = null;
     if(controller){
@@ -7208,7 +9033,7 @@
      site installable (home-screen Clopish icon, full-screen, no
      address bar) and keeps the shell available offline. It tries
      "sw.js" next to this page first — that copy controls the whole
-     site on the live host — and falls back to "data:application/javascript;base64,LyogQ2xvcGlzaCBzZXJ2aWNlIHdvcmtlciDigJQgbWFrZXMgdGhlIHNpdGUgaW5zdGFsbGFibGUgYXMgYW4gYXBwCiAgIChob21lLXNjcmVlbiBpY29uLCBmdWxsLXNjcmVlbiwgbm8gYWRkcmVzcyBiYXIpIGFuZCBrZWVwcyB0aGUKICAgc3R1ZGlvIHNoZWxsIGF2YWlsYWJsZSBvZmZsaW5lLgoKICAgTGl2ZS1zaXRlIG5vdGU6IGZvciB0aGUgaW5zdGFsbCBwcm9tcHQgdGhpcyBmaWxlIHNob3VsZCBhbHNvIHNpdAogICBuZXh0IHRvIGluZGV4Lmh0bWwgYXMgL3N3LmpzIChhIHNlcnZpY2Ugd29ya2VyIGNhbiBvbmx5IGNvbnRyb2wKICAgcGFnZXMgdW5kZXIgaXRzIG93biBmb2xkZXIpLiBUaGUgcGFnZSB0cmllcyAic3cuanMiIGZpcnN0IGFuZAogICBmYWxscyBiYWNrIHRvICJhc3NldHMvc3cuanMiLCBzbyBlaXRoZXIgbG9jYXRpb24gd29ya3MuCgogICBTdHJhdGVneSwgc28gdXBkYXRlcyBhcmUgbmV2ZXIgc3R1Y2sgYmVoaW5kIGEgc3RhbGUgY29weToKICAgLSBwYWdlIG5hdmlnYXRpb25zOiBuZXR3b3JrIGZpcnN0LCBjYWNoZWQgc2hlbGwgb25seSBvZmZsaW5lCiAgIC0gc2FtZS1vcmlnaW4gc3RhdGljIGZpbGVzOiBjYWNoZSBmaXJzdCwgcmVmcmVzaGVkIGluIGJhY2tncm91bmQKICAgLSBldmVyeXRoaW5nIGVsc2UgKGNhcHRpb24gQVBJcywgZm9udHMpOiBzdHJhaWdodCB0byBuZXR3b3JrICAgKi8KLyogYnVtcGVkIGZvciB0aGUgbG9naW4tZ2F0ZSBmaXg6IHB1cmdlcyBhbnkgcHJlLWdhdGUgY2FjaGVkIHNoZWxsICovCnZhciBDQUNIRSA9ICJjbG9waXNoLXYyLWxvZ2luLWdhdGUiOwp2YXIgU0NPUEUgPSBzZWxmLnJlZ2lzdHJhdGlvbi5zY29wZTsKLyogc2l0ZSByb290ID0gc2NvcGUsIHVubGVzcyB0aGlzIGNvcHkgbGl2ZXMgaW4gYXNzZXRzLyAqLwp2YXIgUk9PVCA9IC9cL2Fzc2V0c1wvJC8udGVzdChTQ09QRSkgPyBTQ09QRS5zbGljZSgwLCAtNykgOiBTQ09QRTsKdmFyIFNIRUxMID0gWwogIFJPT1QsCiAgUk9PVCArICJhc3NldHMvbWFuaWZlc3Qud2VibWFuaWZlc3QiLAogIFJPT1QgKyAiYXNzZXRzL2ljb24tMTkyLnBuZyIsCiAgUk9PVCArICJhc3NldHMvaWNvbi01MTIucG5nIiwKICBST09UICsgImFzc2V0cy9pY29uLW1hc2thYmxlLTUxMi5wbmciLAogIFJPT1QgKyAiYXNzZXRzL2FwcGxlLXRvdWNoLWljb24ucG5nIiwKICBST09UICsgImFzc2V0cy9oZXJvLXBsYW5ldC53ZWJwIgpdOwoKc2VsZi5hZGRFdmVudExpc3RlbmVyKCJpbnN0YWxsIiwgZnVuY3Rpb24gKGV2ZW50KSB7CiAgZXZlbnQud2FpdFVudGlsKAogICAgY2FjaGVzLm9wZW4oQ0FDSEUpLnRoZW4oZnVuY3Rpb24gKGNhY2hlKSB7CiAgICAgIC8qIG9uZSBtaXNzaW5nIGZpbGUgbXVzdCBub3QgYmxvY2sgdGhlIHdob2xlIGluc3RhbGwgKi8KICAgICAgcmV0dXJuIFByb21pc2UuYWxsKFNIRUxMLm1hcChmdW5jdGlvbiAodXJsKSB7CiAgICAgICAgcmV0dXJuIGNhY2hlLmFkZCh1cmwpLmNhdGNoKGZ1bmN0aW9uICgpIHt9KTsKICAgICAgfSkpOwogICAgfSkudGhlbihmdW5jdGlvbiAoKSB7IHJldHVybiBzZWxmLnNraXBXYWl0aW5nKCk7IH0pCiAgKTsKfSk7CgpzZWxmLmFkZEV2ZW50TGlzdGVuZXIoImFjdGl2YXRlIiwgZnVuY3Rpb24gKGV2ZW50KSB7CiAgZXZlbnQud2FpdFVudGlsKAogICAgY2FjaGVzLmtleXMoKS50aGVuKGZ1bmN0aW9uIChuYW1lcykgewogICAgICByZXR1cm4gUHJvbWlzZS5hbGwobmFtZXMubWFwKGZ1bmN0aW9uIChuYW1lKSB7CiAgICAgICAgcmV0dXJuIG5hbWUgPT09IENBQ0hFID8gbnVsbCA6IGNhY2hlcy5kZWxldGUobmFtZSk7CiAgICAgIH0pKTsKICAgIH0pLnRoZW4oZnVuY3Rpb24gKCkgeyByZXR1cm4gc2VsZi5jbGllbnRzLmNsYWltKCk7IH0pCiAgKTsKfSk7CgpzZWxmLmFkZEV2ZW50TGlzdGVuZXIoImZldGNoIiwgZnVuY3Rpb24gKGV2ZW50KSB7CiAgdmFyIHJlcSA9IGV2ZW50LnJlcXVlc3Q7CiAgaWYgKHJlcS5tZXRob2QgIT09ICJHRVQiKSByZXR1cm47CiAgdmFyIHVybDsKICB0cnkgeyB1cmwgPSBuZXcgVVJMKHJlcS51cmwpOyB9IGNhdGNoIChlcnIpIHsgcmV0dXJuOyB9CiAgaWYgKHVybC5vcmlnaW4gIT09IHNlbGYubG9jYXRpb24ub3JpZ2luKSByZXR1cm47CgogIGlmIChyZXEubW9kZSA9PT0gIm5hdmlnYXRlIikgewogICAgZXZlbnQucmVzcG9uZFdpdGgoCiAgICAgIC8qIG5vLXN0b3JlOiBuZXZlciBsZXQgdGhlIGJyb3dzZXIgSFRUUCBjYWNoZSBoYW5kIGJhY2sgYQogICAgICAgICBzdGFsZSBwcmUtbG9naW4tZ2F0ZSBjb3B5IG9mIHRoZSBwYWdlICovCiAgICAgIGZldGNoKHJlcS51cmwsIHsgY2FjaGU6ICJuby1zdG9yZSIsIGNyZWRlbnRpYWxzOiAic2FtZS1vcmlnaW4iIH0pCiAgICAgIC50aGVuKGZ1bmN0aW9uIChyZXMpIHsKICAgICAgICB2YXIgY29weSA9IHJlcy5jbG9uZSgpOwogICAgICAgIGNhY2hlcy5vcGVuKENBQ0hFKS50aGVuKGZ1bmN0aW9uIChjYWNoZSkgewogICAgICAgICAgY2FjaGUucHV0KFJPT1QsIGNvcHkpOwogICAgICAgIH0pOwogICAgICAgIHJldHVybiByZXM7CiAgICAgIH0pLmNhdGNoKGZ1bmN0aW9uICgpIHsKICAgICAgICByZXR1cm4gY2FjaGVzLm1hdGNoKFJPT1QpOwogICAgICB9KQogICAgKTsKICAgIHJldHVybjsKICB9CgogIGV2ZW50LnJlc3BvbmRXaXRoKAogICAgY2FjaGVzLm1hdGNoKHJlcSkudGhlbihmdW5jdGlvbiAoaGl0KSB7CiAgICAgIHZhciByZWZyZXNoID0gZmV0Y2gocmVxKS50aGVuKGZ1bmN0aW9uIChyZXMpIHsKICAgICAgICBpZiAocmVzICYmIHJlcy5vaykgewogICAgICAgICAgdmFyIGNvcHkgPSByZXMuY2xvbmUoKTsKICAgICAgICAgIGNhY2hlcy5vcGVuKENBQ0hFKS50aGVuKGZ1bmN0aW9uIChjYWNoZSkgewogICAgICAgICAgICBjYWNoZS5wdXQocmVxLCBjb3B5KTsKICAgICAgICAgIH0pOwogICAgICAgIH0KICAgICAgICByZXR1cm4gcmVzOwogICAgICB9KS5jYXRjaChmdW5jdGlvbiAoKSB7IHJldHVybiBoaXQ7IH0pOwogICAgICByZXR1cm4gaGl0IHx8IHJlZnJlc2g7CiAgICB9KQogICk7Cn0pOwo=".
+     site on the live host — and falls back to "data:application/javascript;base64,LyogQ2xvcGlzaCBzZXJ2aWNlIHdvcmtlciDigJQgbWFrZXMgdGhlIHNpdGUgaW5zdGFsbGFibGUgYXMgYW4gYXBwCiAgIChob21lLXNjcmVlbiBpY29uLCBmdWxsLXNjcmVlbiwgbm8gYWRkcmVzcyBiYXIpIGFuZCBrZWVwcyB0aGUKICAgc3R1ZGlvIHNoZWxsIGF2YWlsYWJsZSBvZmZsaW5lLgoKICAgTGl2ZS1zaXRlIG5vdGU6IGZvciB0aGUgaW5zdGFsbCBwcm9tcHQgdGhpcyBmaWxlIHNob3VsZCBhbHNvIHNpdAogICBuZXh0IHRvIGluZGV4Lmh0bWwgYXMgL3N3LmpzIChhIHNlcnZpY2Ugd29ya2VyIGNhbiBvbmx5IGNvbnRyb2wKICAgcGFnZXMgdW5kZXIgaXRzIG93biBmb2xkZXIpLiBUaGUgcGFnZSB0cmllcyAic3cuanMiIGZpcnN0IGFuZAogICBmYWxscyBiYWNrIHRvICJhc3NldHMvc3cuanMiLCBzbyBlaXRoZXIgbG9jYXRpb24gd29ya3MuCgogICBTdHJhdGVneSwgc28gdXBkYXRlcyBhcmUgbmV2ZXIgc3R1Y2sgYmVoaW5kIGEgc3RhbGUgY29weToKICAgLSBwYWdlIG5hdmlnYXRpb25zOiBuZXR3b3JrIGZpcnN0LCBjYWNoZWQgc2hlbGwgb25seSBvZmZsaW5lCiAgIC0gc2FtZS1vcmlnaW4gc3RhdGljIGZpbGVzOiBjYWNoZSBmaXJzdCwgcmVmcmVzaGVkIGluIGJhY2tncm91bmQKICAgLSBldmVyeXRoaW5nIGVsc2UgKGNhcHRpb24gQVBJcywgZm9udHMpOiBzdHJhaWdodCB0byBuZXR3b3JrICAgKi8KLyogYnVtcGVkIGZvciB0aGUgc2VjdXJpdHkgcGFzczogcHVyZ2VzIGFueSBvbGRlciBjYWNoZWQgc2hlbGwgKi8KdmFyIENBQ0hFID0gImNsb3Bpc2gtdjMtc2VjdXJpdHkiOwp2YXIgU0NPUEUgPSBzZWxmLnJlZ2lzdHJhdGlvbi5zY29wZTsKLyogc2l0ZSByb290ID0gc2NvcGUsIHVubGVzcyB0aGlzIGNvcHkgbGl2ZXMgaW4gYXNzZXRzLyAqLwp2YXIgUk9PVCA9IC9cL2Fzc2V0c1wvJC8udGVzdChTQ09QRSkgPyBTQ09QRS5zbGljZSgwLCAtNykgOiBTQ09QRTsKdmFyIFNIRUxMID0gWwogIFJPT1QsCiAgUk9PVCArICJhc3NldHMvbWFuaWZlc3Qud2VibWFuaWZlc3QiLAogIFJPT1QgKyAiYXNzZXRzL2ljb24tMTkyLnBuZyIsCiAgUk9PVCArICJhc3NldHMvaWNvbi01MTIucG5nIiwKICBST09UICsgImFzc2V0cy9pY29uLW1hc2thYmxlLTUxMi5wbmciLAogIFJPT1QgKyAiYXNzZXRzL2FwcGxlLXRvdWNoLWljb24ucG5nIiwKICBST09UICsgImFzc2V0cy9oZXJvLXBsYW5ldC53ZWJwIgpdOwoKc2VsZi5hZGRFdmVudExpc3RlbmVyKCJpbnN0YWxsIiwgZnVuY3Rpb24gKGV2ZW50KSB7CiAgZXZlbnQud2FpdFVudGlsKAogICAgY2FjaGVzLm9wZW4oQ0FDSEUpLnRoZW4oZnVuY3Rpb24gKGNhY2hlKSB7CiAgICAgIC8qIG9uZSBtaXNzaW5nIGZpbGUgbXVzdCBub3QgYmxvY2sgdGhlIHdob2xlIGluc3RhbGwgKi8KICAgICAgcmV0dXJuIFByb21pc2UuYWxsKFNIRUxMLm1hcChmdW5jdGlvbiAodXJsKSB7CiAgICAgICAgcmV0dXJuIGNhY2hlLmFkZCh1cmwpLmNhdGNoKGZ1bmN0aW9uICgpIHt9KTsKICAgICAgfSkpOwogICAgfSkudGhlbihmdW5jdGlvbiAoKSB7IHJldHVybiBzZWxmLnNraXBXYWl0aW5nKCk7IH0pCiAgKTsKfSk7CgpzZWxmLmFkZEV2ZW50TGlzdGVuZXIoImFjdGl2YXRlIiwgZnVuY3Rpb24gKGV2ZW50KSB7CiAgZXZlbnQud2FpdFVudGlsKAogICAgY2FjaGVzLmtleXMoKS50aGVuKGZ1bmN0aW9uIChuYW1lcykgewogICAgICByZXR1cm4gUHJvbWlzZS5hbGwobmFtZXMubWFwKGZ1bmN0aW9uIChuYW1lKSB7CiAgICAgICAgcmV0dXJuIG5hbWUgPT09IENBQ0hFID8gbnVsbCA6IGNhY2hlcy5kZWxldGUobmFtZSk7CiAgICAgIH0pKTsKICAgIH0pLnRoZW4oZnVuY3Rpb24gKCkgeyByZXR1cm4gc2VsZi5jbGllbnRzLmNsYWltKCk7IH0pCiAgKTsKfSk7CgpzZWxmLmFkZEV2ZW50TGlzdGVuZXIoImZldGNoIiwgZnVuY3Rpb24gKGV2ZW50KSB7CiAgdmFyIHJlcSA9IGV2ZW50LnJlcXVlc3Q7CiAgaWYgKHJlcS5tZXRob2QgIT09ICJHRVQiKSByZXR1cm47CiAgdmFyIHVybDsKICB0cnkgeyB1cmwgPSBuZXcgVVJMKHJlcS51cmwpOyB9IGNhdGNoIChlcnIpIHsgcmV0dXJuOyB9CiAgaWYgKHVybC5vcmlnaW4gIT09IHNlbGYubG9jYXRpb24ub3JpZ2luKSByZXR1cm47CgogIGlmIChyZXEubW9kZSA9PT0gIm5hdmlnYXRlIikgewogICAgZXZlbnQucmVzcG9uZFdpdGgoCiAgICAgIC8qIG5vLXN0b3JlOiBuZXZlciBsZXQgdGhlIGJyb3dzZXIgSFRUUCBjYWNoZSBoYW5kIGJhY2sgYQogICAgICAgICBzdGFsZSBwcmUtbG9naW4tZ2F0ZSBjb3B5IG9mIHRoZSBwYWdlICovCiAgICAgIGZldGNoKHJlcS51cmwsIHsgY2FjaGU6ICJuby1zdG9yZSIsIGNyZWRlbnRpYWxzOiAic2FtZS1vcmlnaW4iIH0pCiAgICAgIC50aGVuKGZ1bmN0aW9uIChyZXMpIHsKICAgICAgICB2YXIgY29weSA9IHJlcy5jbG9uZSgpOwogICAgICAgIGNhY2hlcy5vcGVuKENBQ0hFKS50aGVuKGZ1bmN0aW9uIChjYWNoZSkgewogICAgICAgICAgY2FjaGUucHV0KFJPT1QsIGNvcHkpOwogICAgICAgIH0pOwogICAgICAgIHJldHVybiByZXM7CiAgICAgIH0pLmNhdGNoKGZ1bmN0aW9uICgpIHsKICAgICAgICByZXR1cm4gY2FjaGVzLm1hdGNoKFJPT1QpOwogICAgICB9KQogICAgKTsKICAgIHJldHVybjsKICB9CgogIGV2ZW50LnJlc3BvbmRXaXRoKAogICAgY2FjaGVzLm1hdGNoKHJlcSkudGhlbihmdW5jdGlvbiAoaGl0KSB7CiAgICAgIHZhciByZWZyZXNoID0gZmV0Y2gocmVxKS50aGVuKGZ1bmN0aW9uIChyZXMpIHsKICAgICAgICBpZiAocmVzICYmIHJlcy5vaykgewogICAgICAgICAgdmFyIGNvcHkgPSByZXMuY2xvbmUoKTsKICAgICAgICAgIGNhY2hlcy5vcGVuKENBQ0hFKS50aGVuKGZ1bmN0aW9uIChjYWNoZSkgewogICAgICAgICAgICBjYWNoZS5wdXQocmVxLCBjb3B5KTsKICAgICAgICAgIH0pOwogICAgICAgIH0KICAgICAgICByZXR1cm4gcmVzOwogICAgICB9KS5jYXRjaChmdW5jdGlvbiAoKSB7IHJldHVybiBoaXQ7IH0pOwogICAgICByZXR1cm4gaGl0IHx8IHJlZnJlc2g7CiAgICB9KQogICk7Cn0pOwo=".
      The install banner + hero button appear only where the browser
      allows installing: Chrome/Edge via beforeinstallprompt, iPhone
      Safari via Add to Home Screen steps. Already installed
@@ -7219,7 +9044,7 @@
       window.addEventListener("load", function(){
         navigator.serviceWorker.register("sw.js")
           .catch(function(){
-            return navigator.serviceWorker.register("data:application/javascript;base64,LyogQ2xvcGlzaCBzZXJ2aWNlIHdvcmtlciDigJQgbWFrZXMgdGhlIHNpdGUgaW5zdGFsbGFibGUgYXMgYW4gYXBwCiAgIChob21lLXNjcmVlbiBpY29uLCBmdWxsLXNjcmVlbiwgbm8gYWRkcmVzcyBiYXIpIGFuZCBrZWVwcyB0aGUKICAgc3R1ZGlvIHNoZWxsIGF2YWlsYWJsZSBvZmZsaW5lLgoKICAgTGl2ZS1zaXRlIG5vdGU6IGZvciB0aGUgaW5zdGFsbCBwcm9tcHQgdGhpcyBmaWxlIHNob3VsZCBhbHNvIHNpdAogICBuZXh0IHRvIGluZGV4Lmh0bWwgYXMgL3N3LmpzIChhIHNlcnZpY2Ugd29ya2VyIGNhbiBvbmx5IGNvbnRyb2wKICAgcGFnZXMgdW5kZXIgaXRzIG93biBmb2xkZXIpLiBUaGUgcGFnZSB0cmllcyAic3cuanMiIGZpcnN0IGFuZAogICBmYWxscyBiYWNrIHRvICJhc3NldHMvc3cuanMiLCBzbyBlaXRoZXIgbG9jYXRpb24gd29ya3MuCgogICBTdHJhdGVneSwgc28gdXBkYXRlcyBhcmUgbmV2ZXIgc3R1Y2sgYmVoaW5kIGEgc3RhbGUgY29weToKICAgLSBwYWdlIG5hdmlnYXRpb25zOiBuZXR3b3JrIGZpcnN0LCBjYWNoZWQgc2hlbGwgb25seSBvZmZsaW5lCiAgIC0gc2FtZS1vcmlnaW4gc3RhdGljIGZpbGVzOiBjYWNoZSBmaXJzdCwgcmVmcmVzaGVkIGluIGJhY2tncm91bmQKICAgLSBldmVyeXRoaW5nIGVsc2UgKGNhcHRpb24gQVBJcywgZm9udHMpOiBzdHJhaWdodCB0byBuZXR3b3JrICAgKi8KLyogYnVtcGVkIGZvciB0aGUgbG9naW4tZ2F0ZSBmaXg6IHB1cmdlcyBhbnkgcHJlLWdhdGUgY2FjaGVkIHNoZWxsICovCnZhciBDQUNIRSA9ICJjbG9waXNoLXYyLWxvZ2luLWdhdGUiOwp2YXIgU0NPUEUgPSBzZWxmLnJlZ2lzdHJhdGlvbi5zY29wZTsKLyogc2l0ZSByb290ID0gc2NvcGUsIHVubGVzcyB0aGlzIGNvcHkgbGl2ZXMgaW4gYXNzZXRzLyAqLwp2YXIgUk9PVCA9IC9cL2Fzc2V0c1wvJC8udGVzdChTQ09QRSkgPyBTQ09QRS5zbGljZSgwLCAtNykgOiBTQ09QRTsKdmFyIFNIRUxMID0gWwogIFJPT1QsCiAgUk9PVCArICJhc3NldHMvbWFuaWZlc3Qud2VibWFuaWZlc3QiLAogIFJPT1QgKyAiYXNzZXRzL2ljb24tMTkyLnBuZyIsCiAgUk9PVCArICJhc3NldHMvaWNvbi01MTIucG5nIiwKICBST09UICsgImFzc2V0cy9pY29uLW1hc2thYmxlLTUxMi5wbmciLAogIFJPT1QgKyAiYXNzZXRzL2FwcGxlLXRvdWNoLWljb24ucG5nIiwKICBST09UICsgImFzc2V0cy9oZXJvLXBsYW5ldC53ZWJwIgpdOwoKc2VsZi5hZGRFdmVudExpc3RlbmVyKCJpbnN0YWxsIiwgZnVuY3Rpb24gKGV2ZW50KSB7CiAgZXZlbnQud2FpdFVudGlsKAogICAgY2FjaGVzLm9wZW4oQ0FDSEUpLnRoZW4oZnVuY3Rpb24gKGNhY2hlKSB7CiAgICAgIC8qIG9uZSBtaXNzaW5nIGZpbGUgbXVzdCBub3QgYmxvY2sgdGhlIHdob2xlIGluc3RhbGwgKi8KICAgICAgcmV0dXJuIFByb21pc2UuYWxsKFNIRUxMLm1hcChmdW5jdGlvbiAodXJsKSB7CiAgICAgICAgcmV0dXJuIGNhY2hlLmFkZCh1cmwpLmNhdGNoKGZ1bmN0aW9uICgpIHt9KTsKICAgICAgfSkpOwogICAgfSkudGhlbihmdW5jdGlvbiAoKSB7IHJldHVybiBzZWxmLnNraXBXYWl0aW5nKCk7IH0pCiAgKTsKfSk7CgpzZWxmLmFkZEV2ZW50TGlzdGVuZXIoImFjdGl2YXRlIiwgZnVuY3Rpb24gKGV2ZW50KSB7CiAgZXZlbnQud2FpdFVudGlsKAogICAgY2FjaGVzLmtleXMoKS50aGVuKGZ1bmN0aW9uIChuYW1lcykgewogICAgICByZXR1cm4gUHJvbWlzZS5hbGwobmFtZXMubWFwKGZ1bmN0aW9uIChuYW1lKSB7CiAgICAgICAgcmV0dXJuIG5hbWUgPT09IENBQ0hFID8gbnVsbCA6IGNhY2hlcy5kZWxldGUobmFtZSk7CiAgICAgIH0pKTsKICAgIH0pLnRoZW4oZnVuY3Rpb24gKCkgeyByZXR1cm4gc2VsZi5jbGllbnRzLmNsYWltKCk7IH0pCiAgKTsKfSk7CgpzZWxmLmFkZEV2ZW50TGlzdGVuZXIoImZldGNoIiwgZnVuY3Rpb24gKGV2ZW50KSB7CiAgdmFyIHJlcSA9IGV2ZW50LnJlcXVlc3Q7CiAgaWYgKHJlcS5tZXRob2QgIT09ICJHRVQiKSByZXR1cm47CiAgdmFyIHVybDsKICB0cnkgeyB1cmwgPSBuZXcgVVJMKHJlcS51cmwpOyB9IGNhdGNoIChlcnIpIHsgcmV0dXJuOyB9CiAgaWYgKHVybC5vcmlnaW4gIT09IHNlbGYubG9jYXRpb24ub3JpZ2luKSByZXR1cm47CgogIGlmIChyZXEubW9kZSA9PT0gIm5hdmlnYXRlIikgewogICAgZXZlbnQucmVzcG9uZFdpdGgoCiAgICAgIC8qIG5vLXN0b3JlOiBuZXZlciBsZXQgdGhlIGJyb3dzZXIgSFRUUCBjYWNoZSBoYW5kIGJhY2sgYQogICAgICAgICBzdGFsZSBwcmUtbG9naW4tZ2F0ZSBjb3B5IG9mIHRoZSBwYWdlICovCiAgICAgIGZldGNoKHJlcS51cmwsIHsgY2FjaGU6ICJuby1zdG9yZSIsIGNyZWRlbnRpYWxzOiAic2FtZS1vcmlnaW4iIH0pCiAgICAgIC50aGVuKGZ1bmN0aW9uIChyZXMpIHsKICAgICAgICB2YXIgY29weSA9IHJlcy5jbG9uZSgpOwogICAgICAgIGNhY2hlcy5vcGVuKENBQ0hFKS50aGVuKGZ1bmN0aW9uIChjYWNoZSkgewogICAgICAgICAgY2FjaGUucHV0KFJPT1QsIGNvcHkpOwogICAgICAgIH0pOwogICAgICAgIHJldHVybiByZXM7CiAgICAgIH0pLmNhdGNoKGZ1bmN0aW9uICgpIHsKICAgICAgICByZXR1cm4gY2FjaGVzLm1hdGNoKFJPT1QpOwogICAgICB9KQogICAgKTsKICAgIHJldHVybjsKICB9CgogIGV2ZW50LnJlc3BvbmRXaXRoKAogICAgY2FjaGVzLm1hdGNoKHJlcSkudGhlbihmdW5jdGlvbiAoaGl0KSB7CiAgICAgIHZhciByZWZyZXNoID0gZmV0Y2gocmVxKS50aGVuKGZ1bmN0aW9uIChyZXMpIHsKICAgICAgICBpZiAocmVzICYmIHJlcy5vaykgewogICAgICAgICAgdmFyIGNvcHkgPSByZXMuY2xvbmUoKTsKICAgICAgICAgIGNhY2hlcy5vcGVuKENBQ0hFKS50aGVuKGZ1bmN0aW9uIChjYWNoZSkgewogICAgICAgICAgICBjYWNoZS5wdXQocmVxLCBjb3B5KTsKICAgICAgICAgIH0pOwogICAgICAgIH0KICAgICAgICByZXR1cm4gcmVzOwogICAgICB9KS5jYXRjaChmdW5jdGlvbiAoKSB7IHJldHVybiBoaXQ7IH0pOwogICAgICByZXR1cm4gaGl0IHx8IHJlZnJlc2g7CiAgICB9KQogICk7Cn0pOwo=");
+            return navigator.serviceWorker.register("data:application/javascript;base64,LyogQ2xvcGlzaCBzZXJ2aWNlIHdvcmtlciDigJQgbWFrZXMgdGhlIHNpdGUgaW5zdGFsbGFibGUgYXMgYW4gYXBwCiAgIChob21lLXNjcmVlbiBpY29uLCBmdWxsLXNjcmVlbiwgbm8gYWRkcmVzcyBiYXIpIGFuZCBrZWVwcyB0aGUKICAgc3R1ZGlvIHNoZWxsIGF2YWlsYWJsZSBvZmZsaW5lLgoKICAgTGl2ZS1zaXRlIG5vdGU6IGZvciB0aGUgaW5zdGFsbCBwcm9tcHQgdGhpcyBmaWxlIHNob3VsZCBhbHNvIHNpdAogICBuZXh0IHRvIGluZGV4Lmh0bWwgYXMgL3N3LmpzIChhIHNlcnZpY2Ugd29ya2VyIGNhbiBvbmx5IGNvbnRyb2wKICAgcGFnZXMgdW5kZXIgaXRzIG93biBmb2xkZXIpLiBUaGUgcGFnZSB0cmllcyAic3cuanMiIGZpcnN0IGFuZAogICBmYWxscyBiYWNrIHRvICJhc3NldHMvc3cuanMiLCBzbyBlaXRoZXIgbG9jYXRpb24gd29ya3MuCgogICBTdHJhdGVneSwgc28gdXBkYXRlcyBhcmUgbmV2ZXIgc3R1Y2sgYmVoaW5kIGEgc3RhbGUgY29weToKICAgLSBwYWdlIG5hdmlnYXRpb25zOiBuZXR3b3JrIGZpcnN0LCBjYWNoZWQgc2hlbGwgb25seSBvZmZsaW5lCiAgIC0gc2FtZS1vcmlnaW4gc3RhdGljIGZpbGVzOiBjYWNoZSBmaXJzdCwgcmVmcmVzaGVkIGluIGJhY2tncm91bmQKICAgLSBldmVyeXRoaW5nIGVsc2UgKGNhcHRpb24gQVBJcywgZm9udHMpOiBzdHJhaWdodCB0byBuZXR3b3JrICAgKi8KLyogYnVtcGVkIGZvciB0aGUgc2VjdXJpdHkgcGFzczogcHVyZ2VzIGFueSBvbGRlciBjYWNoZWQgc2hlbGwgKi8KdmFyIENBQ0hFID0gImNsb3Bpc2gtdjMtc2VjdXJpdHkiOwp2YXIgU0NPUEUgPSBzZWxmLnJlZ2lzdHJhdGlvbi5zY29wZTsKLyogc2l0ZSByb290ID0gc2NvcGUsIHVubGVzcyB0aGlzIGNvcHkgbGl2ZXMgaW4gYXNzZXRzLyAqLwp2YXIgUk9PVCA9IC9cL2Fzc2V0c1wvJC8udGVzdChTQ09QRSkgPyBTQ09QRS5zbGljZSgwLCAtNykgOiBTQ09QRTsKdmFyIFNIRUxMID0gWwogIFJPT1QsCiAgUk9PVCArICJhc3NldHMvbWFuaWZlc3Qud2VibWFuaWZlc3QiLAogIFJPT1QgKyAiYXNzZXRzL2ljb24tMTkyLnBuZyIsCiAgUk9PVCArICJhc3NldHMvaWNvbi01MTIucG5nIiwKICBST09UICsgImFzc2V0cy9pY29uLW1hc2thYmxlLTUxMi5wbmciLAogIFJPT1QgKyAiYXNzZXRzL2FwcGxlLXRvdWNoLWljb24ucG5nIiwKICBST09UICsgImFzc2V0cy9oZXJvLXBsYW5ldC53ZWJwIgpdOwoKc2VsZi5hZGRFdmVudExpc3RlbmVyKCJpbnN0YWxsIiwgZnVuY3Rpb24gKGV2ZW50KSB7CiAgZXZlbnQud2FpdFVudGlsKAogICAgY2FjaGVzLm9wZW4oQ0FDSEUpLnRoZW4oZnVuY3Rpb24gKGNhY2hlKSB7CiAgICAgIC8qIG9uZSBtaXNzaW5nIGZpbGUgbXVzdCBub3QgYmxvY2sgdGhlIHdob2xlIGluc3RhbGwgKi8KICAgICAgcmV0dXJuIFByb21pc2UuYWxsKFNIRUxMLm1hcChmdW5jdGlvbiAodXJsKSB7CiAgICAgICAgcmV0dXJuIGNhY2hlLmFkZCh1cmwpLmNhdGNoKGZ1bmN0aW9uICgpIHt9KTsKICAgICAgfSkpOwogICAgfSkudGhlbihmdW5jdGlvbiAoKSB7IHJldHVybiBzZWxmLnNraXBXYWl0aW5nKCk7IH0pCiAgKTsKfSk7CgpzZWxmLmFkZEV2ZW50TGlzdGVuZXIoImFjdGl2YXRlIiwgZnVuY3Rpb24gKGV2ZW50KSB7CiAgZXZlbnQud2FpdFVudGlsKAogICAgY2FjaGVzLmtleXMoKS50aGVuKGZ1bmN0aW9uIChuYW1lcykgewogICAgICByZXR1cm4gUHJvbWlzZS5hbGwobmFtZXMubWFwKGZ1bmN0aW9uIChuYW1lKSB7CiAgICAgICAgcmV0dXJuIG5hbWUgPT09IENBQ0hFID8gbnVsbCA6IGNhY2hlcy5kZWxldGUobmFtZSk7CiAgICAgIH0pKTsKICAgIH0pLnRoZW4oZnVuY3Rpb24gKCkgeyByZXR1cm4gc2VsZi5jbGllbnRzLmNsYWltKCk7IH0pCiAgKTsKfSk7CgpzZWxmLmFkZEV2ZW50TGlzdGVuZXIoImZldGNoIiwgZnVuY3Rpb24gKGV2ZW50KSB7CiAgdmFyIHJlcSA9IGV2ZW50LnJlcXVlc3Q7CiAgaWYgKHJlcS5tZXRob2QgIT09ICJHRVQiKSByZXR1cm47CiAgdmFyIHVybDsKICB0cnkgeyB1cmwgPSBuZXcgVVJMKHJlcS51cmwpOyB9IGNhdGNoIChlcnIpIHsgcmV0dXJuOyB9CiAgaWYgKHVybC5vcmlnaW4gIT09IHNlbGYubG9jYXRpb24ub3JpZ2luKSByZXR1cm47CgogIGlmIChyZXEubW9kZSA9PT0gIm5hdmlnYXRlIikgewogICAgZXZlbnQucmVzcG9uZFdpdGgoCiAgICAgIC8qIG5vLXN0b3JlOiBuZXZlciBsZXQgdGhlIGJyb3dzZXIgSFRUUCBjYWNoZSBoYW5kIGJhY2sgYQogICAgICAgICBzdGFsZSBwcmUtbG9naW4tZ2F0ZSBjb3B5IG9mIHRoZSBwYWdlICovCiAgICAgIGZldGNoKHJlcS51cmwsIHsgY2FjaGU6ICJuby1zdG9yZSIsIGNyZWRlbnRpYWxzOiAic2FtZS1vcmlnaW4iIH0pCiAgICAgIC50aGVuKGZ1bmN0aW9uIChyZXMpIHsKICAgICAgICB2YXIgY29weSA9IHJlcy5jbG9uZSgpOwogICAgICAgIGNhY2hlcy5vcGVuKENBQ0hFKS50aGVuKGZ1bmN0aW9uIChjYWNoZSkgewogICAgICAgICAgY2FjaGUucHV0KFJPT1QsIGNvcHkpOwogICAgICAgIH0pOwogICAgICAgIHJldHVybiByZXM7CiAgICAgIH0pLmNhdGNoKGZ1bmN0aW9uICgpIHsKICAgICAgICByZXR1cm4gY2FjaGVzLm1hdGNoKFJPT1QpOwogICAgICB9KQogICAgKTsKICAgIHJldHVybjsKICB9CgogIGV2ZW50LnJlc3BvbmRXaXRoKAogICAgY2FjaGVzLm1hdGNoKHJlcSkudGhlbihmdW5jdGlvbiAoaGl0KSB7CiAgICAgIHZhciByZWZyZXNoID0gZmV0Y2gocmVxKS50aGVuKGZ1bmN0aW9uIChyZXMpIHsKICAgICAgICBpZiAocmVzICYmIHJlcy5vaykgewogICAgICAgICAgdmFyIGNvcHkgPSByZXMuY2xvbmUoKTsKICAgICAgICAgIGNhY2hlcy5vcGVuKENBQ0hFKS50aGVuKGZ1bmN0aW9uIChjYWNoZSkgewogICAgICAgICAgICBjYWNoZS5wdXQocmVxLCBjb3B5KTsKICAgICAgICAgIH0pOwogICAgICAgIH0KICAgICAgICByZXR1cm4gcmVzOwogICAgICB9KS5jYXRjaChmdW5jdGlvbiAoKSB7IHJldHVybiBoaXQ7IH0pOwogICAgICByZXR1cm4gaGl0IHx8IHJlZnJlc2g7CiAgICB9KQogICk7Cn0pOwo=");
           })
           .then(function(reg){
             /* check for a newer worker right away, so an installed
